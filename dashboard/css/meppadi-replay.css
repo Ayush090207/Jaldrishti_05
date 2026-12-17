@@ -1,0 +1,78 @@
+/* Keep the operational overlays available but out of the valley fly-through. */
+.meppadi-sim #btnTour {
+    color: #e6f9ff; background: #135b77; border-color: #3889a7;
+    font-weight: 600; white-space: nowrap;
+}
+.meppadi-sim #btnTour:hover { background: #197697; }
+.meppadi-sim :is(#legendNatural .legend-ramp,.natural .map-legend__ramp) > span:nth-child(1) { background: #62a7b2 !important; }
+.meppadi-sim :is(#legendNatural .legend-ramp,.natural .map-legend__ramp) > span:nth-child(2) { background: #5395a7 !important; }
+.meppadi-sim :is(#legendNatural .legend-ramp,.natural .map-legend__ramp) > span:nth-child(3) { background: #3a7a96 !important; }
+.meppadi-sim :is(#legendNatural .legend-ramp,.natural .map-legend__ramp) > span:nth-child(4) { background: #2c6a8c !important; }
+.meppadi-sim #legendNatural span:first-child .swatch { background: #946d49 !important; }
+.valley-replay #hud { opacity: 0; visibility: hidden; }
+.valley-replay .maplibregl-marker:not(.valley-pin), .valley-replay .maplibregl-popup,
+.valley-replay .maplibregl-ctrl-group, .valley-replay #toast-container { display: none !important; }
+
+.valley-pin {
+    width: 12px; height: 12px; border-radius: 50%; border: 2px solid white;
+    background: #112839; box-shadow: 0 0 0 5px #e2faff55, 0 1px 6px #062435; pointer-events: none;
+}
+#valley {
+    --gutter: clamp(18px, 4vw, 72px);
+    position: fixed; inset: 0; z-index: 12; color: white; pointer-events: auto;
+    display: flex; flex-direction: column; justify-content: space-between;
+    text-shadow: 0 2px 8px #01142099; font-size: 14px;
+    background: linear-gradient(#041420b8, #04142000 24%, transparent 55%, #03132138 67%, #031321e6 100%);
+}
+.valley-replay #map .maplibregl-ctrl-bottom-right { display: none; }
+.valley-credit {
+    position: absolute; bottom: 4px; right: 9px; color: #acc0cc;
+    font-size: 10px; line-height: 1.2; text-align: right;
+}
+#valley button, #valley input { pointer-events: auto; cursor: pointer; }
+#valley button {
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    flex: none; border-radius: 50%; transition: background .2s;
+}
+#valley svg { width: 19px; height: 19px; }
+.valley-head, .valley-row, .valley-track, .valley-readings {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+}
+.valley-head { margin: clamp(18px, 4vh, 42px) var(--gutter); }
+.valley-caption, .valley-readings span {
+    display: block; font: 600 11px/1.5 var(--mono); letter-spacing: .13em; text-transform: uppercase;
+}
+.valley-caption span { opacity: .6; padding: 0 3px; }
+.valley-scenario { margin-top: 3px; font-size: 16px; font-weight: 600; }
+.valley-scenario span { font-weight: 400; color: #dcebf4; }
+#valleyClose { border: 1px solid #ffffff66; background: #0c1c2a80; stroke: white; stroke-width: 1.8; }
+#valleyClose:hover { background: #0c1c2a; }
+.valley-foot { margin: 0 var(--gutter) clamp(34px, 5vh, 68px); }
+#valleyStage { color: #98f3ea; }
+#valleyPlace { margin: 4px 0 0; font: 600 clamp(22px, 3.3vw, 46px)/1.08 var(--font); letter-spacing: -.03em; }
+.valley-row { align-items: flex-end; }
+.valley-readings { font: 400 14px var(--mono); color: #d0e2ec; gap: clamp(20px, 3vw, 54px); white-space: nowrap; }
+.valley-readings strong { font-size: clamp(20px, 2.4vw, 32px); font-weight: 500; color: white; }
+.valley-track { margin-top: 22px; font: 500 14px var(--mono); }
+#valleyPlay { background: #e0fbf7; border: 0; fill: #0b2231; }
+#valleyPlay:hover { background: #83ecdf; }
+#valleySeek {
+    appearance: none; flex: 1; min-width: 40px; height: 30px; margin: 0; border: none;
+    background: linear-gradient(to right, #98f3ea var(--pct), #ffffff59 var(--pct)) center / 100% 4px no-repeat;
+}
+#valleySeek::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; background: #fff; border-radius: 50%; }
+#valleySeek::-moz-range-thumb { width: 13px; height: 13px; background: #fff; border: none; border-radius: 50%; }
+#valleyLoading { font-size: 18px; }
+@media (max-width: 900px) {
+    .meppadi-sim:not(.walking):not(.valley-replay) .maplibregl-ctrl-bottom-right { right: var(--gap); }
+    .meppadi-sim .sim-marker--gauge .sim-marker__label { position: absolute; right: 15px; top: -21px; }
+    .meppadi-sim .alert-chip__label { white-space: nowrap; }
+}
+@media (max-width: 540px) {
+    .valley-row { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .valley-readings span { display: inline; margin-right: 6px; font-size: 10px; }
+    .valley-readings strong { font-size: 16px; }
+    .valley-readings { font-size: 12px; }
+    .valley-track { gap: 10px; font-size: 12px; margin-top: 12px; }
+    .valley-scenario { font-size: 14px; }
+}

@@ -1,0 +1,91 @@
+#simInspector .facility-link { color: #83c7ea; }
+.topbar #btnFindRescue {
+    border-color: #67e1be; background: #75edc7; color: #0d2826; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+}
+.topbar #btnFindRescue::before {
+    content: ""; height: 10px; width: 10px; border: 2px solid currentColor;
+    border-radius: 50% 50% 50% 0; transform: translateY(-1px) rotate(-45deg);
+}
+.topbar #btnFindRescue:hover { background: #acffe2; }
+#hud { transition: opacity .22s, visibility .22s; }
+.walking #hud { visibility: hidden; opacity: 0; }
+.walking .maplibregl-marker:not(.walk-pin), .walking .maplibregl-popup,
+.walking #toast-container, .walking .event-banner { display: none !important; }
+.walking .maplibregl-ctrl-bottom-right { bottom: 0; right: 0; }
+.walking .maplibregl-canvas { cursor: crosshair !important; }
+#walkView {
+    --mint: #75edc7; position: fixed; inset: 0; z-index: 12; pointer-events: none;
+    color: #f1f7fb; animation: walk-enter .25s ease-out;
+}
+@keyframes walk-enter { from { opacity: 0; } }
+#walkView > * { pointer-events: auto; position: absolute; }
+.walk-panel {
+    background: rgba(13, 22, 31, .97); border: 1px solid #40515f;
+    border-radius: 13px; box-shadow: 0 5px 26px #0005;
+}
+#walkView button {
+    cursor: pointer; min-height: 40px; color: inherit; font-weight: 600;
+    transition: background .15s; font-size: 14px;
+}
+#walkView button:hover { background: #334852; }
+#walkView :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#walkBack, #walkClock { top: 20px; }
+#walkBack { left: 20px; display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+#walkBack svg { height: 19px; stroke: currentColor; stroke-width: 2; fill: none; }
+#walkClock { right: 20px; width: min(240px, 47vw); padding: 10px 16px 6px; }
+#walkClock label { display: flex; justify-content: space-between; color: #c6d4df; gap: 8px; }
+#walkHour { color: var(--mint); font: 500 13px var(--mono); }
+#walkTime { cursor: pointer; accent-color: var(--mint); width: 100%; margin: 5px 0 0; }
+#walkTime:disabled { cursor: wait; }
+#walkCard {
+    width: min(490px, calc(100vw - 28px)); left: 50%; transform: translateX(-50%);
+    bottom: max(34px, env(safe-area-inset-bottom)); padding: 19px 22px 20px;
+    max-height: calc(100% - 140px); overflow-y: auto; overscroll-behavior: contain;
+}
+#walkKicker { color: var(--mint); font-weight: 600; letter-spacing: .045em; font-size: 13px; }
+.walk-warning #walkKicker { color: #ffce84; }
+#walkTitle { font-size: 21px; font-weight: 600; line-height: 1.22; margin: 6px 0; }
+#walkCard p { color: #c6d2dc; font-size: 14px; margin: 0 0 6px; line-height: 1.45; }
+.walk-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+.walk-actions button {
+    background: #202f3e; border: 1px solid #415364; padding: 8px 12px;
+    border-radius: 8px; flex: 1 0 auto;
+}
+#walkExamples button, #walkView #walkNew { background: #163933; border-color: #36695f; color: #9ff6da; }
+#walkExamples button:hover, #walkView #walkNew:hover { background: #20564c; }
+#walkInfo { margin-top: 16px; border-top: 1px solid #364854; padding-top: 14px; }
+#walkInfo ol { margin: 10px 0; padding-left: 24px; line-height: 1.8; }
+#walkInfo a { color: var(--mint); }
+#walkCredit { left: 0; bottom: 0; background: #0b0f14df; color: #e5eaef; padding: 3px 7px; font-size: 11px; }
+.walk-pin {
+    color: #0c2625; background: #fff; font: 600 13px/1 var(--font);
+    padding: 7px 10px; white-space: nowrap; border-radius: 8px; pointer-events: none;
+    filter: drop-shadow(0 2px 4px #0009);
+}
+.walk-pin::after {
+    content: ""; position: absolute; border: 6px solid transparent;
+    border-top-color: #fff; left: calc(50% - 6px); top: 100%;
+}
+.walk-pin--camp { background: #75edc7; }
+.walk-pin--camp::after { border-top-color: #75edc7; }
+@media (min-width: 901px) and (max-width: 1020px) {
+    .topbar:has(#btnFindRescue) { gap: 7px; padding-inline: 8px; }
+    .topbar:has(#btnFindRescue) .btn { padding-inline: 6px; }
+}
+@media (max-width: 700px) {
+    #walkBack, #walkClock { top: 12px; padding: 9px 11px; }
+    #walkBack { left: 12px; }
+    #walkClock { right: 12px; padding-bottom: 3px; font-size: 12px; }
+    #walkCard { padding: 15px; }
+    #walkTitle { font-size: 18px; }
+    #walkCard p, #walkView .walk-actions button { font-size: 13px; }
+    .walk-actions { gap: 5px; margin-top: 10px; }
+    .walk-actions button { padding: 7px; }
+    .topbar__actions:has(#btnFindRescue) { flex-wrap: wrap; }
+    .topbar__actions #btnFindRescue { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #hud { transition: none; }
+    #walkView { animation: none; }
+}

@@ -1,0 +1,141 @@
+{
+  "type": "FeatureCollection",
+  "name": "safe_havens",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD01", "name": "Meppadi Community Health Centre", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "way/763029796", "status": "unconfirmed", "capacity": null, "access": {"way": 621374612, "coordinates": [76.1309089, 11.558161], "gap_m": 2.3, "frontage": [76.1308904, 11.5581708]} },
+      "geometry": { "type": "Point", "coordinates": [76.1307701, 11.5583577] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD02", "name": "Government Higher Secondary School, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839911667", "status": "unconfirmed", "capacity": null, "access": {"way": 763029327, "coordinates": [76.1312287, 11.5600406], "gap_m": 0.0, "frontage": [76.1312287, 11.5600406]}, "past_camp_source": "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-hands-during-the-wayanad-landslides/", "campus_bounds": [[76.1300994, 11.5597338], [76.1313624, 11.5607875]] },
+      "geometry": { "type": "Point", "coordinates": [76.130713, 11.5602608] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD03", "name": "Government Lower Primary School, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839912278", "status": "unconfirmed", "capacity": null, "access": {"way": 1347579607, "coordinates": [76.1308249, 11.5609111], "gap_m": 8.6, "frontage": [76.130759, 11.5608678]}, "past_camp_source": "https://sdma.kerala.gov.in/wp-content/uploads/2025/10/Meppadi-Landslide-PDNA_final_new1-2_compressed-compressed.pdf#page=181", "campus_bounds": [[76.1300026, 11.5607207], [76.130759, 11.5616299]] },
+      "geometry": { "type": "Point", "coordinates": [76.1303719, 11.5611631] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD04", "name": "Government UP School, Kottanad", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839475628", "status": "unconfirmed", "capacity": null, "access": {"way": 880985176, "coordinates": [76.1087923, 11.5711811], "gap_m": 5.0, "frontage": [76.1088085, 11.5712231]}, "past_camp_source": "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-hands-during-the-wayanad-landslides/", "campus_bounds": [[76.1087676, 11.5710693], [76.1097012, 11.5716711]] },
+      "geometry": { "type": "Point", "coordinates": [76.1092199, 11.5714071] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD05", "name": "Government High School, Thrikkaipatta", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839714418", "status": "unconfirmed", "capacity": null, "access": {"way": 326375913, "coordinates": [76.1324973, 11.6032347], "gap_m": 2.8, "frontage": [76.1324722, 11.6032401]}, "past_camp_source": "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-hands-during-the-wayanad-landslides/", "campus_bounds": [[76.1318969, 11.602737], [76.1324803, 11.603407]] },
+      "geometry": { "type": "Point", "coordinates": [76.1322238, 11.6030813] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD06", "name": "Government Polytechnic College, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/1347587326", "status": "unconfirmed", "capacity": null, "access": {"way": 380928374, "coordinates": [76.1406851, 11.5276739], "gap_m": 2.7, "frontage": [76.1406625, 11.5276826]}, "past_camp_source": "https://www.onmanorama.com/news/kerala/2026/07/08/kalladi-landslip-evacuation-relief-camp.html", "campus_bounds": [[76.1367807, 11.5251216], [76.1406625, 11.5279203]] },
+      "geometry": { "type": "Point", "coordinates": [76.1388019, 11.5265259] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD07", "name": "St. Joseph’s UP School, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839881923", "status": "unconfirmed", "capacity": null, "access": null, "past_camp_source": "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-hands-during-the-wayanad-landslides/", "campus_bounds": [[76.1365669, 11.5519704], [76.1376076, 11.5532948]] },
+      "geometry": { "type": "Point", "coordinates": [76.1370577, 11.5526184] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD08", "name": "St. Joseph’s Girls High School, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839882452", "status": "unconfirmed", "capacity": null, "access": null, "past_camp_source": "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-hands-during-the-wayanad-landslides/", "campus_bounds": [[76.1376076, 11.5519704], [76.1384874, 11.5527535]] },
+      "geometry": { "type": "Point", "coordinates": [76.1380246, 11.5523697] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD09", "name": "Mount Tabor English School, Meppadi", "village_id": "wayanad_meppadi", "type": "shelter", "osm": "way/839882734", "status": "unconfirmed", "capacity": null, "access": null, "past_camp_source": "https://sdma.kerala.gov.in/wp-content/uploads/2025/10/Meppadi-Landslide-PDNA_final_new1-2_compressed-compressed.pdf#page=181", "campus_bounds": [[76.1381011, 11.5531319], [76.1386483, 11.5536259]] },
+      "geometry": { "type": "Point", "coordinates": [76.1383669, 11.5533757] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD10", "name": "Family Health Centre, Vazhavatta", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "node/8998387389", "status": "unconfirmed", "capacity": null, "access": null },
+      "geometry": { "type": "Point", "coordinates": [76.143777, 11.6004629] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD11", "name": "Dr A.P.J. Abdul Kalam Community Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667688917", "status": "unconfirmed", "capacity": null, "access": {"way": 763029327, "coordinates": [76.131185, 11.5593755], "gap_m": 14.5, "frontage": [76.131318, 11.559379]} },
+      "geometry": { "type": "Point", "coordinates": [76.131318, 11.559379] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD12", "name": "E.M.S. Memorial Town Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667836317", "status": "unconfirmed", "capacity": null, "access": null },
+      "geometry": { "type": "Point", "coordinates": [76.1349809, 11.5532576] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD13", "name": "St. Joseph’s Parish Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "way/804180238", "status": "unconfirmed", "capacity": null, "access": {"way": 621374590, "coordinates": [76.142283, 11.555869], "gap_m": 5.7, "frontage": [76.1422317, 11.5558773]} },
+      "geometry": { "type": "Point", "coordinates": [76.1421798, 11.5560191] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD14", "name": "WMO English Medium School", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839884005", "status": "unconfirmed", "capacity": null, "access": {"way": 1347579607, "coordinates": [76.1305677, 11.5548623], "gap_m": 19.0, "frontage": [76.1304434, 11.5547415]} },
+      "geometry": { "type": "Point", "coordinates": [76.1301237, 11.5546787] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD15", "name": "Love Shore Special School", "village_id": "wayanad_meppadi", "type": "school", "osm": "node/8678417918", "status": "unconfirmed", "capacity": null, "access": null },
+      "geometry": { "type": "Point", "coordinates": [76.1384087, 11.555189] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD16", "name": "Government UP School, Erumakkoly", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839481204", "status": "unconfirmed", "capacity": null, "access": null },
+      "geometry": { "type": "Point", "coordinates": [76.1062472, 11.551754] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "MPD17", "name": "Government LP School, Chulikka", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839885501", "status": "unconfirmed", "capacity": null, "access": {"way": 621374652, "coordinates": [76.1359369, 11.5307098], "gap_m": 1.9, "frontage": [76.1359207, 11.530716]} },
+      "geometry": { "type": "Point", "coordinates": [76.1355944, 11.5307972] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH101", "name": "Darbhanga Medical College", "type": "hospital", "village_id": "darbhanga", "capacity": 400, "elevation_m": 58, "has_helipad": true },
+      "geometry": { "type": "Point", "coordinates": [85.898, 26.162] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH102", "name": "Darbhanga Raj Fort", "type": "shelter", "village_id": "darbhanga", "capacity": 600, "elevation_m": 55, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [85.905, 26.16] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH103", "name": "Kamla Embankment High Point", "type": "high_ground", "village_id": "darbhanga", "capacity": 200, "elevation_m": 62, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [85.91, 26.145] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH104", "name": "LN Mithila University Campus", "type": "shelter", "village_id": "darbhanga", "capacity": 800, "elevation_m": 56, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [85.892, 26.158] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH105", "name": "NH-57 Elevated Section", "type": "high_ground", "village_id": "darbhanga", "capacity": 150, "elevation_m": 60, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [85.88, 26.14] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH201", "name": "Dhemaji Civil Hospital", "type": "hospital", "village_id": "dhemaji", "capacity": 150, "elevation_m": 82, "has_helipad": true },
+      "geometry": { "type": "Point", "coordinates": [94.558, 27.488] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH202", "name": "Dhemaji College Complex", "type": "shelter", "village_id": "dhemaji", "capacity": 400, "elevation_m": 78, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [94.567, 27.495] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH203", "name": "Jonai Highland Area", "type": "high_ground", "village_id": "dhemaji", "capacity": 250, "elevation_m": 95, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [94.575, 27.5] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH204", "name": "Dhemaji DC Office", "type": "shelter", "village_id": "dhemaji", "capacity": 200, "elevation_m": 76, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [94.562, 27.492] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "SH205", "name": "Simen Chapori Raised Platform", "type": "high_ground", "village_id": "dhemaji", "capacity": 100, "elevation_m": 88, "has_helipad": false },
+      "geometry": { "type": "Point", "coordinates": [94.548, 27.47] }
+    }
+  ]
+}

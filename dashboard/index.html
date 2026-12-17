@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jal Drishti · Flood Operations</title>
+    <script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+    <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/ops.css?v=2.0">
+    <link rel="stylesheet" href="css/meppadi-routing.css?v=1.1">
+    <link rel="stylesheet" href="css/meppadi-replay.css?v=1.4">
+    <link rel="stylesheet" href="css/demo.css?v=1.1">
+</head>
+
+<body>
+    <div id="map"></div>
+
+    <div class="hud-container" id="hud">
+
+        <!-- Top bar -->
+        <header class="topbar">
+            <div class="topbar__brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-name">Jal Drishti</span>
+                <span class="brand-sub">Flood Operations</span>
+            </div>
+
+            <div class="topbar__location">
+                <label class="sr-only" for="villageSelector">Area</label>
+                <select id="villageSelector">
+                    <option value="wayanad_meppadi">Meppadi, Wayanad</option>
+                    <option value="darbhanga">Darbhanga, Bihar</option>
+                    <option value="dhemaji">Dhemaji, Assam</option>
+                </select>
+                <div id="villageInfo" class="topbar__meta"><span>--</span></div>
+            </div>
+
+            <div class="topbar__scenario">
+                <span class="tag" id="opsFloodType">--</span>
+                <span class="tag tag--muted" title="Terrain is real (SRTM). Rainfall, river flows and failure timings are synthetic.">Synthetic scenario</span>
+            </div>
+
+            <div class="topbar__clock">
+                <div class="alert-chip" id="opsAlert" data-level="green">
+                    <span class="alert-chip__label">Alert</span>
+                    <span class="alert-chip__value" id="opsAlertText">Green</span>
+                </div>
+            </div>
+
+            <nav class="topbar__actions">
+                <button id="btnHidePanels" class="btn" type="button" aria-expanded="false" aria-controls="demoTools" title="Layers and events (H)">Layers &amp; events</button>
+            </nav>
+        </header>
+
+        <div class="demo-stats" aria-label="Simulation readings">
+            <div><span>Storm time</span><strong id="demoTime">T+00:00</strong></div>
+            <div><span>Rainfall</span><strong id="demoRain">0 mm</strong></div>
+            <div><span>Water accumulated</span><strong id="accumValue">0 m³</strong></div>
+            <small id="opsComputeState">Preparing simulation…</small>
+        </div>
+
+        <aside class="col col--right" id="demoTools" hidden>
+            <nav class="demo-actions">
+                <button id="btnGenerateReport" class="btn btn--ghost" type="button">Export report</button>
+                <div class="nav-links" id="main-nav-links"></div>
+            </nav>
+            <section class="panel" id="opsLayers">
+                <div class="panel__head">
+                    <h2>Map layers</h2>
+                </div>
+                <div class="layer-list">
+                    <button class="layer-row active" id="layerWater" type="button" data-layer="water">
+                        <span class="switch"></span><span class="layer-row__name">Simulated floodwater</span>
+                    </button>
+                    <div class="water-legend" id="waterLegend">
+                        <div class="seg" id="waterStyle">
+                            <button type="button" data-style="natural" class="active">Natural</button>
+                            <button type="button" data-style="depth">Depth classes</button>
+                        </div>
+                        <div class="legend-bar legend-bar--natural" id="legendNatural">
+                            <div class="legend-ramp"><span style="background:#708076"></span><span style="background:#567276"></span><span style="background:#36586e"></span><span style="background:#1e3c58"></span></div>
+                            <div class="legend-labels"><span>0.1</span><span>0.3</span><span>1</span><span>2.5+ m</span></div>
+                            <div class="legend-labels legend-labels--left"><span><i class="swatch" style="background:#7c684a"></i>silt-laden</span><span><i class="swatch" style="background:rgba(124,104,74,.45)"></i>drained, silt left</span></div>
+                        </div>
+                        <div class="legend-bar" id="legendDepth" hidden>
+                            <div class="legend-ramp legend-ramp--classes"><span style="background:#aadcf5"></span><span style="background:#64b4eb"></span><span style="background:#2d82d7"></span><span style="background:#1950b4"></span><span style="background:#1e2882"></span></div>
+                            <div class="legend-labels"><span>0.15</span><span>0.5</span><span>1</span><span>2 m</span><span>&gt;2</span></div>
+                        </div>
+                    </div>
+                    <button class="layer-row active" id="layerFlow" type="button" data-layer="flow">
+                        <span class="switch"></span><span class="layer-row__name">Flow direction</span>
+                    </button>
+                    <button class="layer-row active" id="layerRain" type="button" data-layer="rain">
+                        <span class="switch"></span><span class="layer-row__name">Rain overlay</span>
+                    </button>
+                    <button class="layer-row active" id="layerSlope" type="button" data-layer="slope">
+                        <span class="switch"></span><span class="layer-row__name">Unstable slopes (FS &lt; 1)</span>
+                    </button>
+                    <button class="layer-row active" id="layerGrid" type="button" data-layer="grid">
+                        <span class="switch"></span><span class="layer-row__name">Risk grid (hexagons)</span>
+                    </button>
+                    <div class="grid-legend" id="gridLegend">
+                        <span><i style="background:#2f9e57"></i>Safe</span><span><i style="background:#f2c12e"></i>Moderate</span>
+                        <span><i style="background:#e0352b"></i>High</span><span><i style="background:#7a0c12"></i>Severe</span>
+                    </div>
+                </div>
+                <button class="layer-row active" id="layerTerrain" type="button">
+                    <span class="switch"></span><span class="layer-row__name">3D terrain</span>
+                </button>
+                <div class="btn-row">
+                    <button id="btnResetView" class="btn" type="button">Reset view</button>
+                    <button id="btnFindRescue" class="btn" type="button" onclick="toggleRescueMode()">Plan evacuation route</button>
+                </div>
+            </section>
+
+            <!-- Clicked-cell readout from the simulation -->
+            <section class="panel" id="simInspector" hidden>
+                <div class="panel__head">
+                    <h2 id="simInspectorTitle">Point readout</h2>
+                    <button class="icon-btn" type="button" id="simInspectorClose" aria-label="Close">&times;</button>
+                </div>
+                <div id="simInspectorBody"></div>
+            </section>
+
+            <!-- Risk-grid cell readout (legacy index layer) -->
+            <section id="cellInspector" class="panel" style="display:none;">
+                <div class="panel__head">
+                    <h2>Risk index cell</h2>
+                    <button class="icon-btn" type="button" onclick="closeInspector()" aria-label="Close">&times;</button>
+                </div>
+                <div id="inspectTerrainType" class="subhead">--</div>
+                <dl class="readout">
+                    <dt>Elevation</dt><dd class="mono" id="inspectElev">--</dd>
+                    <dt>Index depth</dt><dd class="mono" id="inspectDepth">--</dd>
+                    <dt>Population at risk</dt><dd class="mono" id="inspectPopAtRisk">--</dd>
+                    <dt>Density</dt><dd class="mono" id="inspectDensity">--</dd>
+                    <dt>Risk class</dt><dd class="mono" id="inspectRisk">--</dd>
+                </dl>
+                <div class="risk-bar"><div class="risk-marker"></div></div>
+                <div id="inspectRiskFactors" class="chip-row"></div>
+                <div id="inspectEvacuation" class="callout callout--red" style="display:none;">--</div>
+            </section>
+
+            <section class="panel panel--grow" id="opsEventsPanel">
+                <div class="panel__head">
+                    <h2>Event log</h2>
+                    <span class="panel__meta" id="opsEventCount">--</span>
+                </div>
+                <div id="opsUpcoming" class="upcoming"></div>
+                <ol id="opsLog" class="event-log"></ol>
+            </section>
+
+            <section class="panel" id="opsExposurePanel">
+                <div class="panel__head">
+                    <div class="seg seg--tabs" id="opsExposureTabs">
+                        <button type="button" data-tab="grid" class="active">Grid cells</button>
+                        <button type="button" data-tab="settlements">Settlements</button>
+                        <button type="button" data-tab="facilities">Facilities</button>
+                    </div>
+                </div>
+                <div id="opsGridList" class="exposure-list"></div>
+                <div id="opsSettlements" class="exposure-list" hidden></div>
+                <div id="opsFacilities" class="exposure-list" hidden></div>
+            </section>
+        </aside>
+
+        <!-- On-map legend and event banner -->
+        <div class="map-legend" id="mapLegend">
+            <div class="map-legend__block">
+                <div class="map-legend__title">Floodwater depth</div>
+                <div class="map-legend__ramp"><span style="background:#708076"></span><span style="background:#567276"></span><span style="background:#36586e"></span><span style="background:#1e3c58"></span></div>
+                <div class="map-legend__labels mono"><span>0.1</span><span>0.3</span><span>1</span><span>2.5+ m</span></div>
+            </div>
+            <div class="map-legend__block" id="mapLegendGrid">
+                <div class="map-legend__title">Risk grid</div>
+                <div class="map-legend__swatches">
+                    <span><i style="background:#2f9e57"></i>Safe</span><span><i style="background:#f2c12e"></i>Moderate</span>
+                    <span><i style="background:#e0352b"></i>High</span><span><i style="background:#7a0c12"></i>Severe</span>
+                </div>
+            </div>
+            <div class="map-legend__block map-legend__marks">
+                <span><i class="mk mk--breach"></i>Breach / slope failure</span>
+                <span><i class="mk mk--gauge"></i>Gauge / embankment</span>
+                <span><i class="mk mk--river"></i>River inflow</span>
+            </div>
+        </div>
+        <div class="event-banner" id="eventBanner" hidden>
+            <span class="event-banner__time mono" id="eventBannerTime"></span>
+            <div>
+                <div class="event-banner__title" id="eventBannerTitle"></div>
+                <div class="event-banner__detail" id="eventBannerDetail"></div>
+            </div>
+        </div>
+
+        <!-- Scenario player -->
+        <footer class="player" id="opsPlayer">
+            <button class="play-btn" id="masterPlayBtn" type="button" aria-label="Play">
+                <svg viewBox="0 0 16 16" class="icon-play"><path d="M4 2.5v11l9-5.5z" /></svg>
+                <svg viewBox="0 0 16 16" class="icon-pause"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg>
+            </button>
+            <div class="seg seg--small" id="opsSpeed" title="Playback speed">
+                <button type="button" data-speed="900">¼ h/s</button>
+                <button type="button" data-speed="3600" class="active">1 h/s</button>
+                <button type="button" data-speed="10800">3 h/s</button>
+            </div>
+            <button class="btn btn--tour" id="btnTour" type="button" title="Play the scenario and fly to each major event" disabled>Guided replay</button>
+            <div class="timeline">
+                <canvas id="opsTimeline" height="46"></canvas>
+                <div class="timeline__axis mono" id="opsTimelineAxis"></div>
+            </div>
+        </footer>
+    </div>
+
+    <section id="valley" hidden aria-label="Meppadi flood simulation replay">
+        <div class="valley-head">
+            <div>
+                <div class="valley-caption">Meppadi <span> / </span> Wayanad</div>
+                <div class="valley-scenario">Flood simulation <span id="valleyStorm"></span></div>
+            </div>
+            <button id="valleyClose" type="button" aria-label="Exit replay" title="Exit replay (Esc)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+            </button>
+        </div>
+        <div class="valley-foot">
+            <div id="valleyLoading" role="status">Computing the valley flow…</div>
+            <div id="valleyControls" hidden>
+                <div class="valley-row">
+                    <div>
+                        <div id="valleyStage" class="valley-caption"></div>
+                        <h2 id="valleyPlace"></h2>
+                    </div>
+                    <div class="valley-readings">
+                        <div><span>Depth</span><strong id="valleyDepth"></strong> m</div>
+                        <div><span>Current</span><strong id="valleySpeed"></strong> m/s</div>
+                    </div>
+                </div>
+                <div class="valley-track">
+                    <button type="button" id="valleyPlay" aria-label="Pause replay">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="valleyIcon"></path></svg>
+                    </button>
+                    <time id="valleyTime"></time>
+                    <input id="valleySeek" type="range" step="1" aria-label="Replay time">
+                    <span id="valleyRate"></span>
+                </div>
+            </div>
+        </div>
+        <small class="valley-credit">Esri, Maxar, Earthstar Geographics, and the GIS User Community · Mapzen Terrain Tiles</small>
+    </section>
+
+    <section id="walkView" hidden aria-label="Meppadi shelter route planner">
+        <button type="button" id="walkBack" class="walk-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Dashboard
+        </button>
+        <div id="walkClock" class="walk-panel">
+            <label for="walkTime">Storm time <output id="walkHour" for="walkTime"></output></label>
+            <input id="walkTime" type="range" min="0" max="86400" step="600" value="0" disabled>
+        </div>
+        <div id="walkCard" class="walk-panel">
+            <div id="walkStatus" role="status" aria-live="polite" aria-atomic="true">
+                <div id="walkKicker"></div>
+                <h2 id="walkTitle"></h2>
+                <p id="walkText"></p>
+            </div>
+            <div class="walk-actions" id="walkExamples">
+                <button type="button" id="walkTown">Meppadi town</button>
+                <button type="button" id="walkNorth">Kappamkolly</button>
+            </div>
+            <div class="walk-actions" id="walkOptions" hidden>
+                <button type="button" id="walkNew">Change start</button>
+                <button type="button" id="walkNext">Other shelter</button>
+                <button type="button" id="walkDetails" aria-expanded="false" aria-controls="walkInfo">Details</button>
+            </div>
+            <div id="walkInfo" hidden></div>
+        </div>
+        <a id="walkCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    </section>
+
+    <div id="loadingOverlay">
+        <div class="loading-box">
+            <div class="brand-name">Jal Drishti</div>
+            <div class="loading-text">Loading terrain and map…</div>
+        </div>
+    </div>
+
+    <script src="js/nav.js?v=1.0"></script>
+    <script src="js/voice-settings.js?v=1.0"></script>
+    <script src="js/reports-store.js?v=1.0"></script>
+    <script src="js/voice-service.js?v=1.0"></script>
+    <script src="js/flood-scenarios.js?v=1.7"></script>
+    <script src="js/flood-sim-solver.js?v=1.3"></script>
+    <script src="js/flood-sim.js?v=1.12"></script>
+    <script src="js/meppadi-water.js?v=1.3"></script>
+    <script src="js/flood-render.js?v=1.12"></script>
+    <script src="js/flood-grid.js?v=1.16"></script>
+    <script src="js/flood-routes.js?v=1.1"></script>
+    <script src="js/meppadi-routing.js?v=2.1"></script>
+    <script src="js/meppadi-view.js?v=2.2"></script>
+    <script src="js/meppadi-replay.js?v=1.1"></script>
+    <script src="js/enhanced.js?v=4.7"></script>
+    <script src="js/ops-ui.js?v=1.17"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            JalDrishtiNav.renderNav('#main-nav-links', 'dashboard', 'btn btn--ghost');
+        });
+    </script>
+</body>
+
+</html>
