@@ -296,16 +296,16 @@ not flooding. Every figure on the dashboard, and the water drawn on the map, use
     <tr><td>At risk to life</td><td>depth over 1.5&nbsp;m, or depth &times; speed over 1&nbsp;m²/s</td><td>adults lose their footing in fast water (Jonkman and Penning-Rowsell 2008)</td></tr>
   </tbody>
 </table>
-<h3>Meppadi accumulation grid</h3>
+<h3>Accumulation grid for all three areas</h3>
 <p>Each hexagon sums the water standing inside the village at the current simulation time.
 Dividing this volume by its modeled area, including dry cells, gives its average depth.
 This includes small boundary fragments so the grid totals match the modeled village volume.
-As water drains, the rating falls. These bands are illustrative settings for this simulation.</p>
+The deepest local rise sets a minimum risk class, including where a model cell straddles a hexagon edge. Its volume is counted only once. As water drains, the rating falls. These bands are illustrative settings for this simulation.</p>
 <table class="tbl">
-<caption>Meppadi grid risk by average depth</caption>
-<thead><tr><th>Class</th><th>Average depth across the grid cell</th></tr></thead>
+<caption>Grid risk by peak depth above the initial water level</caption>
+<thead><tr><th>Class</th><th>Deepest local rise</th></tr></thead>
 <tbody><tr><td>Minimal</td><td>Below 2 cm without local flooding</td></tr>
-<tr><td>Low</td><td>2 to under 10 cm, or any model cell above 10 cm</td></tr>
+<tr><td>Low</td><td>2 to under 10 cm</td></tr>
 <tr><td>Moderate</td><td>10 to under 30 cm</td></tr>
 <tr><td>High</td><td>30 to under 100 cm</td></tr>
 <tr><td>Severe</td><td>100 cm or more</td></tr></tbody></table>
@@ -314,34 +314,31 @@ As water drains, the rating falls. These bands are illustrative settings for thi
 hexagon’s modeled area, risk is at least high. Arrows point downstream at moving, wet cells,
 with priority given to larger depth times speed. The shelter planner also retains its
 population exposure and local water checks. Grid averages cannot establish street safety.</p>
-<h3>Darbhanga and Dhemaji</h3>
-<p>For these areas, each hexagon is classed by the share of land flooded and residents in water.</p>
-<table class="tbl">
-  <caption>Hexagon classes (first rule that applies)</caption>
-  <thead><tr><th>Class</th><th>Rule</th></tr></thead>
-  <tbody>
-    <tr><td><span class="sw" style="background:#7a0c12"></span>Severe</td><td>water 2&nbsp;m deep with 35&nbsp;% of the land flooded, or 12&nbsp;% of residents at risk to life</td></tr>
-    <tr><td><span class="sw" style="background:#e0352b"></span>High</td><td>water 1&nbsp;m deep with 20&nbsp;% flooded, or half the land flooded, or a quarter of residents in water</td></tr>
-    <tr><td><span class="sw" style="background:#f2c12e"></span>Moderate</td><td>3&nbsp;% of the land flooded, any water 0.5&nbsp;m deep, or 6&nbsp;% of residents in water</td></tr>
-    <tr><td><span class="sw" style="background:#56b84f"></span>Low</td><td>a trace of floodwater</td></tr>
-    <tr><td><span class="sw" style="background:#2f9e57"></span>Safe</td><td>no floodwater</td></tr>
-  </tbody>
-</table>
 <p>In Darbhanga a hexagon that a river runs through is also rated by how far the river has risen:
 at least moderate at 0.4&nbsp;m, high at 1&nbsp;m and severe at 2&nbsp;m.</p>
 </section>
 
 <section id="routes">
 <h2>9. Evacuation routes</h2>
+<h3>Comparing destinations</h3>
+<p>Each start shows up to three destinations that pass the street, access and flood checks.
+Disconnected, flooded and zero-capacity sites are excluded. Where fewer than two qualify,
+the planner shows the single qualifying route or explains why no route was found.</p>
+<p>Sites with enough food and water for one day at total holding capacity rank first, followed
+by sites with unknown stock, then shortages. Within each group, shorter walks rank first in
+100 m bands. Within a band, larger total capacity ranks first, followed by the exact walking distance.</p>
+<p>Capacity and supplies for the current sites are fixed, unverified scenario assumptions.
+One food or water pack represents one person's supply for one simulated day.
+The flood reading is the maximum simulated depth across the mapped site and street approach.
+No route confirms shelter access or availability.</p>
 <h3>Meppadi</h3>
 <p><b>Find shelter</b> pauses playback and keeps the existing flood map visible. A separate
 walking network follows <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors’ data</a>
 (ODbL). Only shared road nodes form junctions. The offline build excludes mapped water crossings,
 bridges, fords, tunnels, restricted ways and paths through buildings. From an outdoor tap the
 planner looks for a reachable street within a 200&nbsp;m walk. A dashed approach estimates the
-walk to that street, accounting for mapped obstacles, slope and simulated hazards.</p>
-<p>The inventory covers schools, health facilities and community buildings. Only documented former
-relief camps with a street approach within 12&nbsp;m of the grounds qualify. The campus bounds
+walk to that street, accounting for mapped obstacles, slope and simulated hazards. If only one site is reachable from that street, an off-street start can also use a second screened approach.</p>
+<p>The inventory covers schools, health facilities and community buildings. Documented former relief camps require a street approach within 12&nbsp;m. Other mapped facilities within 35&nbsp;m of a street are labelled as unverified candidates. The campus bounds
 and approach must pass the screening through the end of the simulation. The route ends on the street.
 An entrance, current opening and available space all need local confirmation.</p>
 <p>The route planner includes the extra surge samples when checking each ten-minute walking
@@ -349,25 +346,24 @@ interval. <code>js/meppadi-routing.js</code> checks each street segment against 
 including its estimated traversal time. The planner excludes high and severe grid areas, unstable slopes,
 water from 10&nbsp;cm and flows from 0.5&nbsp;m/s at depths from 5&nbsp;cm. It also allows for water
 spreading across cell edges on the map. These are conservative simulation rules. Dijkstra’s algorithm
-estimates the earliest arrival using 4&nbsp;km/h on flat ground and extra time for slopes and steps.
+finds the shortest eligible walk to each street approach. Travel time uses 4&nbsp;km/h on flat ground with extra time for slopes and steps. A longer, faster path can still qualify if the shorter path would miss a closure.
 Moving the storm clock repeats the search. The planner reports missing connections and insufficient
 forecast time without drawing a shortcut.</p>
 <p class="note">Use this for scenario exploration only. The 100&nbsp;m flood grid can miss local
 inundation. Street geometry cannot establish road conditions or identify every stream or obstruction.</p>
 <h3>Darbhanga and Dhemaji</h3>
-<p>Clicking the map in route mode plans up to three routes from that point
-(<code>js/flood-routes.js</code>). Destinations include a listed shelter, hospital,
-high-ground point or rescue base that stays dry in the model to T+24&nbsp;h, or raised ground found
-by scanning the area in 1&nbsp;km (hills) or 3&nbsp;km (plains) blocks for the highest gentle cell
-that never floods. On the Bihar plain this picks out the embankment crests, where people do shelter
-in real floods. Listed places that the model floods are left out, and the route panel says so.</p>
-<p>A single Dijkstra search (Dijkstra 1959) on the model grid gives the travel time to every
-candidate. Walking speed follows Tobler's hiking function (Tobler 1993) for slope and slows in
-shallow water. Water deeper than 0.45&nbsp;m or fast water (depth &times; speed over 0.5&nbsp;m²/s)
-expected in the next two hours cannot be walked through; crossing a river on foot costs the time to
-find a bridge. If the start is already in deep water, or every way out on foot is cut, the route
-is planned for a rescue boat at 6&nbsp;km/h through deep slack water, then on foot. Paths are
-straightened where the straight line is no worse and rounded by corner cutting (Chaikin 1974).</p>
+<p><b>Find route</b> uses the same street search and obstacle checks within the packaged town
+extracts from <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.
+Tap outdoors within 200 m of a reachable street or select an example. The surrounding districts have
+flood coverage only. A gap in the mapped network can leave a location without a route.</p>
+<p>Named medical and educational facilities with a mapped street approach within 35 m serve as
+unverified destinations. Dhemaji Civil Hospital is a marked exception with a 71&nbsp;m unmapped gap. The route ends on the street. The point or building footprint, its
+approach and the travel path are screened against the simulated storm at 15-minute intervals with extra samples during breaches and tributary surges.
+The destination must pass the checks through the end of the run. The mapped location does
+not establish an entrance, public access, shelter designation, capacity or opening status.</p>
+<p class="note">The model cells are about 320 m wide in Darbhanga and 400 m in Dhemaji.
+The finer terrain texture is visual only. Local flooding can fall between samples and mapped
+roads may be impassable. These simulations cannot provide evacuation instructions.</p>
 </section>
 
 <section id="results">

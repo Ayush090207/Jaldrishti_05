@@ -190,6 +190,8 @@
             inflows: sc.inflows.map(i => ({ cells: i.cells, series: i.series, conc: i.conc })),
             pulses: sc.pulses, stage: sc.stage, closedSides: sc.closedSides || [],
             surgeFrames: sc.villageId === 'wayanad_meppadi',
+            breachFrames: sc.villageId === 'darbhanga',
+            tributaryFrames: sc.villageId === 'dhemaji',
             initialDepth: sc.initialDepth || null, initialConc: sc.initialConc || 0
         };
         postToSolver({ type: 'cancel' });
@@ -428,7 +430,7 @@
     function frameBracket(t) {
         const sc = state.scenario;
         if (!sc || !state.frames.length) return null;
-        // The Meppadi worker also samples the rising limb between regular frames.
+        // All three scenarios include extra snapshots during fast changes.
         let k0 = 0, end = state.frames.length;
         while (end - k0 > 1) {
             const mid = (end + k0) >>> 1;
@@ -473,8 +475,7 @@
         const sc = state.scenario;
         const k0 = frameBracket(state.t).k0;
         const horizon = (horizonH || 6) * HOUR;
-        const k1 = sc.villageId === 'wayanad_meppadi' ? frameBracket(state.t + horizon).k0 :
-            Math.min(state.frames.length - 1, k0 + Math.round(horizon / sc.frameEvery));
+        const k1 = frameBracket(state.t + horizon).k0;
         let d = 0;
         const base = state.frames[0].depth[i];                  // normal river level is not a hazard
         for (let k = k0; k <= k1; k++) { const f = state.frames[k]; if (f && f.depth[i] - base > d) d = f.depth[i] - base; }

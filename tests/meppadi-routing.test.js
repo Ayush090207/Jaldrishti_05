@@ -46,6 +46,18 @@ test('projects the start on a mapped road and ends at the street approach', () =
     assert.deepEqual(graph.guides(180, hazard), []);
 });
 
+test('prefers shorter walking distance even when a longer path is faster', () => {
+    const {graph, hazard, nodes} = example(net => {
+        net.streets[0].kind = 'steps';
+        net.nodes[4] = xy(20, 2);
+        net.nodes[5] = xy(40, 2);
+        net.nodes[6] = xy(60, 2);
+    });
+    const r = graph.plan(nodes[0], 0, hazard).routes[0];
+    assert.equal(Math.round(r.metres), 60);
+    assert.deepEqual(r.path, nodes.slice(0, 4));
+});
+
 test('a future closure diverts the walk, and the guide omits the blocked road', () => {
     const { graph, hazard, nodes } = example();
     hazard.next[0][2] = 2; // unavailable by t=60, crossing would finish after the last clear frame
@@ -80,11 +92,35 @@ test('cannot jump a barrier or use a disconnected street as a shortcut', () => {
     assert.equal(graph.plan(xy(4), 0, hazard).error, 'disconnected');
 });
 
-test('requires camp evidence, available capacity and a matching nearby approach', () => {
+test('compares separate screened street approaches from an outdoor tap and ranks capacity within a distance band', () => {
+    let network, school;
+    const {t, hazard, nodes} = example((net, site) => {
+        network = net;
+        school = site;
+        net.streets[1].nodes = [4,5,6];
+        net.stops.clinic = 6;
+    });
+    const clinic = {...school, id:'clinic', campus_bounds:[nodes[6],nodes[6]], lngLat:nodes[6],
+        access:{gap_m:0, way:2, coordinates:nodes[6], frontage:nodes[6]}};
+    const graph = create(network, [school,clinic], t);
+    const inventory = new Map([['school',{eligible:true,capacity:45,supplies:'Enough'}],
+        ['clinic',{eligible:true,capacity:100,supplies:'Enough'}]]);
+    const plan = point => graph.plan(point, 0, hazard, inventory).routes;
+    const start = xy(20,5);
+    const routes = plan(start);
+    assert.deepEqual(routes.map(r => r.camp.id), ['clinic','school']);
+    assert.deepEqual(routes.map(r => Math.round(r.metres)), [55,45]);
+    assert.deepEqual(routes.map(r => r.approach), [[start,nodes[4]],[start,nodes[1]]]);
+    assert.deepEqual(plan(nodes[1]).map(r=>r.camp.id), ['school']);
+    inventory.get('clinic').capacity = 45;
+    assert.equal(plan(start)[0].camp.id, 'school');
+});
+
+test('requires camp evidence, nonzero holding capacity and a matching nearby approach', () => {
     for (const update of [
         p => p.type = 'hospital', p => p.status = 'closed', p => p.access.gap_m = 15,
         p => p.access.way = 99, p => p.access = null, p => p.past_camp_source = null,
-        p => { p.capacity = 5; p.occupancy = 5; }
+        p => p.capacity = 0
     ]) {
         const { graph } = example((_, p) => update(p));
         assert.equal(graph.camps.length, 0);
@@ -145,7 +181,13 @@ test('packaged Meppadi graph uses shared OSM junctions and real camp frontages',
     const hazard = { step: 600, end: 86400, next: Array(145).fill(new Uint16Array(terrain.nx * terrain.ny).fill(65535)) };
     const result = graph.plan([76.132, 11.5529], 0, hazard);
     assert.ok(result.routes.length >= 2);
-    assert.ok(graph.camps.length >= 5);
+    assert.ok(graph.camps.filter(c => c.past_camp_source).length >= 5);
+    assert.ok(graph.camps.some(c => c.type === 'hospital'));
+    const north = graph.plan([76.1221, 11.563], 0, hazard);
+    assert.notEqual(north.routes[0].camp.id, result.routes[0].camp.id);
+    for (const r of [result, north]) {
+        assert.ok(r.routes.every((route, i) => !i || r.routes[i-1].metres <= route.metres));
+    }
     const edges = new Set();
     for (const street of net.streets) {
         street.nodes.slice(1).forEach((b, i) => {
@@ -156,7 +198,8 @@ test('packaged Meppadi graph uses shared OSM junctions and real camp frontages',
     }
     const ids = new Map(net.nodes.map((xy, i) => [xy, i]));
     for (const route of result.routes) {
-        assert.equal(route.camp.type, 'shelter');
+        if (route.camp.type === 'shelter') assert.ok(route.camp.past_camp_source);
+        else assert.ok(route.camp.candidate && route.camp.osm && !route.camp.past_camp_source);
         assert.equal(route.camp.village_id, AREA);
         assert.deepEqual(route.path.at(-1), route.camp.access.coordinates);
         for (let i = 2; i < route.path.length; i++) {

@@ -1,6 +1,6 @@
-"""Render-only valley relief, aligned to the Meppadi storm grid.
+"""Render-only relief, aligned to each storm grid.
 
-Mapzen Terrain Tiles on AWS, Terrarium zoom 13, north first. A signed residual
+Mapzen Terrain Tiles on AWS, Terrarium zoom 13 in Meppadi and 11 in the plains, north first. A signed residual
 relative to local terrain accentuates small valleys without treating a DEM
 from another resolution as the hydraulic bed. 128 = neutral, 255 = valley.
 """

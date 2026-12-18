@@ -347,7 +347,7 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
 .grid-card__head .mono { font-weight: 600; font-size: 13px; }
 .risk-chip { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 3px; border: 1px solid var(--line-2); color: var(--text-2); white-space: nowrap; }
 .risk-chip[data-risk="0"] { color: #7fd39c; border-color: #2f7d4b; }
-.risk-chip[data-risk="1"] { color: #9ad77f; border-color: #4f8f3c; }
+.risk-chip[data-risk="1"] { color: #ffe579; border-color: #ac9045; }
 .risk-chip[data-risk="2"] { color: #ffd84d; border-color: #b48e1c; background: color-mix(in srgb, #f2c12e 12%, transparent); }
 .risk-chip[data-risk="3"] { color: #ff8078; border-color: #b52a22; background: color-mix(in srgb, #e0352b 16%, transparent); }
 .risk-chip[data-risk="4"] { color: #ffb3ae; border-color: #7a0c12; background: #5a0a0e; }

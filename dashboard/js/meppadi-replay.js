@@ -6,7 +6,6 @@
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mix = (a, b, f) => a + (b - a) * f;
     const ease = f => f * f * (3 - 2 * f);
-    const rate = 60;
     let map, session = null, pin, cameraTimer;
 
     function clock(t) {
@@ -22,10 +21,10 @@
         const whole = (t - start) / (end - start);
         const center = [mix(a.xy[0], b.xy[0], f), mix(a.xy[1], b.xy[1], f)];
         const width = map.getCanvas().clientWidth;
-        const zoom = Math.min(15.1, 14.35 + Math.log2(Math.max(430, width) / 680));
+        const zoom = Math.min(15.1, (session.pulse ? 14.35 : 11.65) + Math.log2(Math.max(430, width) / 680));
         return {
             center, zoom: zoom - 0.48 * travel - 0.35 * Math.max(0, (t - last.t) / (end - last.t)),
-            pitch: 52 - 6 * whole, bearing: 45 - 26 * whole,
+            pitch: (session.pulse ? 52 : 40) - 6 * whole, bearing: (session.pulse ? 45 : 22) - 26 * whole,
             padding: { top: 0, right: 0, bottom: 55, left: 0 }
         };
     }
@@ -49,7 +48,7 @@
             $('valleyPlace').textContent = stop.name;
             pin.setLngLat(stop.xy).addTo(map);
         }
-        $('valleyStage').textContent = t < pulse.t ? 'Monsoon runoff' : index === 0 ? 'Slope failure' :
+        $('valleyStage').textContent = !pulse ? stop.label : t < pulse.t ? 'Monsoon runoff' : index === 0 ? 'Slope failure' :
             sample.conc > 0.24 ? 'Sediment surge' : 'Downstream flow';
         $('valleyDepth').textContent = sample.depth.toFixed(2);
         $('valleySpeed').textContent = sample.speed.toFixed(1);
@@ -62,16 +61,34 @@
             map.jumpTo(camera(t));
         }
     }
-    function prepare() {
-        if (!session || session.ready) return;
-        const { frames, terrain, scenario } = FloodSim.state;
-        const { start, end, pulse } = session;
-        const done = frames.at(-1)?.t || 0;
-        if (done < end) {
-            $('valleyLoading').textContent = 'Computing valley flow · ' + Math.floor(100 * done / end) + '%';
-            return;
+    // Follow actual wet cells near the first breach or tributary gauge.
+    // Keep the three measured locations close enough for a continuous pan.
+    function floodplainStops(sc, terrain, frames) {
+        const origin = sc.breachSites?.[0] || sc.gauge;
+        const { nx, dx, mask } = terrain;
+        const range = (i, j) => dx * Math.hypot(i % nx - j % nx, Math.floor(i / nx) - Math.floor(j / nx));
+        const first = { name: origin.label || origin.name, xy: terrain.toLngLat(origin.cell),
+            t: sc.tEnd * 0.2, label: sc.riverCorridor ? 'Embankment' : 'Tributary gauge' };
+        let previous = origin.cell;
+        const stops = [first];
+        for (const fraction of [0.51, 0.85]) {
+            const frame = frames.find(f => f.t >= fraction * sc.tEnd);
+            let best = -1, cell = previous;
+            for (let i = 0; i < mask.length; i++) {
+                if (!mask[i] || sc.initialDepth?.[i] > 0 || range(i, previous) > 6500) continue;
+                const rise = frame.depth[i] - frames[0].depth[i];
+                if (rise <= 0) continue;
+                const score = rise * (1 + Math.min(1, range(i, previous) / 4000));
+                if (score > best) { best = score; cell = i; }
+            }
+            stops.push({ name: sc.riverCorridor ? 'Darbhanga floodplain' : 'Dhemaji floodplain',
+                xy: terrain.toLngLat(cell), t: frame.t, label: fraction < 0.6 ? 'Mid-storm' : 'Late storm' });
+            previous = cell;
         }
-        // Anchor the camera at peak depths measured in the current run.
+        return stops;
+    }
+
+    function valleyStops(scenario, terrain, frames, pulse, end) {
         const points = scenario.watchPoints.map(p => {
             let peak = -1, t = pulse.t;
             for (const frame of frames) {
@@ -84,8 +101,21 @@
             points[0].t = pulse.t + 780;
             points[1].t = pulse.t + 1740;
         }
-        session.stops = [{ name: 'Above Punchirimattam', xy: terrain.toLngLat(scenario.landslide.source),
+        return [{ name: 'Above Punchirimattam', xy: terrain.toLngLat(scenario.landslide.source),
             t: pulse.t + 90 }, ...points];
+    }
+    function prepare() {
+        if (!session || session.ready) return;
+        const { frames, terrain, scenario } = FloodSim.state;
+        const { start, end, pulse } = session;
+        const done = frames.at(-1)?.t || 0;
+        if (done < end) {
+            $('valleyLoading').textContent = 'Computing flood flow · ' + Math.floor(100 * done / end) + '%';
+            return;
+        }
+        const rate = pulse ? 60 : 1800;
+        session.stops = pulse ? valleyStops(scenario, terrain, frames, pulse, end)
+            : floodplainStops(scenario, terrain, frames);
         session.ready = true;
         session.entering = true;
         const slider = $('valleySeek');
@@ -101,7 +131,7 @@
         map.easeTo({ ...camera(start), duration });
         cameraTimer = setTimeout(() => {
             session.entering = false;
-            FloodRender.set('valley', true);
+            FloodRender.set('valley', session.stops);
             update();
             if (!session.manual && !reduced()) FloodSim.play();
         }, duration);
@@ -114,16 +144,26 @@
     }
     function open() {
         const st = FloodSim.state;
-        if (session || st.scenario?.villageId !== area || !st.scenario.pulses.length) return;
-        const pulse = st.scenario.pulses[0];
+        if (session || !st.scenario) return;
+        const id = st.scenario.villageId;
+        const pulse = id === area ? st.scenario.pulses[0] : null;
+        if (id === area && !pulse) return;
+        $('valley').querySelector('.valley-caption').textContent = {
+            wayanad_meppadi: 'Meppadi / Wayanad', darbhanga: 'Darbhanga / Bihar', dhemaji: 'Dhemaji / Assam'
+        }[id];
         session = {
-            pulse, start: Math.max(0, pulse.t - 240), end: Math.min(st.scenario.tEnd, pulse.t + 2460),
+            pulse, start: pulse ? Math.max(0, pulse.t - 240) : 0,
+            end: pulse ? Math.min(st.scenario.tEnd, pulse.t + 2460) : st.scenario.tEnd,
             camera: { center: map.getCenter(), padding: map.getPadding(), zoom: map.getZoom(),
                 bearing: map.getBearing(), pitch: map.getPitch() },
             playing: st.playing, speed: st.speed, time: st.t, grid: FloodGrid.visible,
             layers: Object.fromEntries(['water', 'slope', 'style', 'flow'].map(key => [key, FloodRender.get(key)]))
         };
         FloodSim.pause();
+        // Avoid holes in the dynamically draped 3D mesh when the camera
+        // crosses tile boundaries on the plains. Retain DEM hillshading
+        // and the terrain-aligned water bank texture in this overhead view.
+        if (!pulse) map.setTerrain(null);
         FloodGrid.setVisible(false);
         session.boundaries = ['village-boundary-layer', 'village-boundary-glow']
             .filter(id => map.getLayer(id)).map(id => [id, map.getLayoutProperty(id, 'visibility') || 'visible']);
@@ -156,6 +196,7 @@
         for (const [id, visibility] of saved.boundaries) {
             if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
         }
+        if (!saved.pulse) global.OpsUI.applyTerrain(appState.currentVillageId);
         FloodGrid.setVisible(saved.grid);
         for (const [key, value] of Object.entries(saved.layers)) FloodRender.set(key, value);
         FloodSim.setSpeed(saved.speed);

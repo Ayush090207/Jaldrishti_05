@@ -1,7 +1,7 @@
 /**
  * Jal Drishti - hexagonal risk grid
  * ---------------------------------------------------------------------------
- * Divides each village's administrative area into ~220 equal hexagons
+ * Divides each village's administrative area into locally sized hexagons
  * (hexagons have equal neighbour distances, so water spreading reads evenly)
  * and aggregates the simulation per hexagon at the clock time:
  *
@@ -15,11 +15,11 @@
 (function (global) {
     'use strict';
 
-    const TARGET_HEXES = 220;
+    const CELLS_PER_HEX = 18;
     const PREFIX = { wayanad_meppadi: 'MPD', darbhanga: 'DBG', dhemaji: 'DMJ' };
-    // Safe / Low = green, Moderate = yellow, High = red, Severe = dark red
-    const RISK = ['Safe', 'Low', 'Moderate', 'High', 'Severe'];
-    const RISK_COLOR = ['#2f9e57', '#56b84f', '#f2c12e', '#e0352b', '#7a0c12'];
+    // Minimal = green, Low and Moderate = yellow, High = red, Severe = dark red
+    const RISK = ['Minimal', 'Low', 'Moderate', 'High', 'Severe'];
+    const RISK_COLOR = ['#2f9e57', '#ffe579', '#f2c12e', '#e0352b', '#7a0c12'];
     const SQ3 = Math.sqrt(3);
 
     let map = null;
@@ -27,7 +27,7 @@
     let statsKey = '';
     let appliedKey = '';
     let stats = [];
-    let visible = true, standardOpacity;
+    let visible = true;
     let hoverId = null, popupAnchor;
     let labels = [];              // HTML markers with hexagon IDs, shown when zoomed in
     let popup = null;
@@ -49,12 +49,11 @@
         let inside = 0;
         for (let i = 0; i < N; i++) if (t.mask[i]) inside++;
         const areaKm2 = inside * t.cellKm2;
-        const hexArea = areaKm2 / TARGET_HEXES;
+        const hexArea = Math.max(areaKm2 / 1200, CELLS_PER_HEX * t.cellKm2);
         const R = Math.sqrt(2 * hexArea / (3 * SQ3));          // circumradius, km
 
         const byKey = new Map();
         const cellHex = new Int32Array(N).fill(-1);
-        const tmp = [];
         for (let i = 0; i < N; i++) {
             if (!t.mask[i]) continue;
             const [lng, lat] = t.toLngLat(i);
@@ -68,12 +67,9 @@
             let h = byKey.get(key);
             if (!h) { h = { q, r, cells: [] }; byKey.set(key, h); }
             h.cells.push(i);
-            tmp.push([i, h]);
         }
-        // Keep hexagons that are at least a quarter inside the boundary.
-        const cellsPerHex = hexArea / t.cellKm2;
-        // Include every in-boundary Meppadi cell in the volume budget, even at the edge.
-        const hexes = [...byKey.values()].filter(h => sc.villageId === 'wayanad_meppadi' || h.cells.length >= cellsPerHex * 0.25);
+        // Include every in-boundary cell in the volume budget, even at the edge.
+        const hexes = [...byKey.values()];
         const rs = hexes.map(h => h.r), rMax = Math.max(...rs);
         const cols = hexes.map(h => h.q + Math.floor(h.r / 2)), cMin = Math.min(...cols);
         const prefix = PREFIX[sc.villageId] || 'HEX';
@@ -89,6 +85,19 @@
             for (let k = 0; k <= 6; k++) {
                 const a = Math.PI / 180 * (60 * (k % 6) - 30);
                 h.ring.push([w + (cx + R * Math.cos(a)) / kx, s + (cy + R * Math.sin(a)) / ky]);
+            }
+            // A hydraulic cell can straddle a hex edge. Include the full
+            // footprint in the peak check, but count its volume only once.
+            const sx = (e - w) * kx / t.nx, sy = (n - s) * ky / t.ny;
+            h.edgeCells = [];
+            const owned = new Set(h.cells);
+            for (let y = Math.max(0, Math.floor((cy - R) / sy)); y < Math.min(t.ny, Math.ceil((cy + R) / sy)); y++) {
+                const dy = Math.max(0, Math.abs((y + 0.5) * sy - cy) - sy / 2);
+                const span = SQ3 * Math.min(R / 2, R - dy);
+                for (let x = Math.max(0, Math.floor((cx - span) / sx)); x < Math.min(t.nx, Math.ceil((cx + span) / sx)); x++) {
+                    const i = (t.ny - y - 1) * t.nx + x;
+                    if (t.mask[i] && !owned.has(i)) h.edgeCells.push(i);
+                }
             }
             h.cells.forEach(i => { cellHex[i] = idx; });
             h.areaKm2 = h.cells.length * t.cellKm2;
@@ -215,7 +224,9 @@
             map.addLayer({
                 id: 'flood-grid-line', type: 'line', source: 'flood-grid-src',
                 paint: {
-                    'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#ffffff', 'rgba(20,24,28,0.55)'],
+                    'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#ffffff',
+                        ['match', ['coalesce', ['feature-state', 'risk'], 0],
+                            4, '#8e151d', 3, '#fc5e49', 2, '#f2c12e', 1, '#ffe579', 'rgba(20,24,28,0.44)']],
                     'line-width': ['interpolate', ['linear'], ['zoom'], 9, ['case', ['boolean', ['feature-state', 'hover'], false], 2.2, 0.6], 13, ['case', ['boolean', ['feature-state', 'hover'], false], 3, 1.2]]
                 }
             }, before);
@@ -223,13 +234,10 @@
             map.on('mousemove', 'flood-grid-fill', onHover);
             map.on('mouseleave', 'flood-grid-fill', onLeave);
         }
-        standardOpacity ||= map.getPaintProperty('flood-grid-fill', 'fill-opacity');
-        const valley = FloodSim.state.scenario.villageId === 'wayanad_meppadi';
         // Keep the satellite surface clear where the model shows no inundation.
-        map.setPaintProperty('flood-grid-fill', 'fill-opacity', valley ?
+        map.setPaintProperty('flood-grid-fill', 'fill-opacity',
             ['case', ['boolean', ['feature-state', 'hover'], false], 0.45,
-                ['match', ['coalesce', ['feature-state', 'risk'], 0], 0, 0.025, 1, 0.1, 2, 0.23, 3, 0.34, 0.46]] :
-            standardOpacity);
+                ['match', ['coalesce', ['feature-state', 'risk'], 0], 0, 0.14, 1, 0.30, 2, 0.46, 3, 0.53, 0.66]]);
         setVisible(visible);
         refresh(true);
     }
@@ -238,7 +246,7 @@
     function compute() {
         const st = FloodSim.state, sc = st.scenario;
         if (!grid || !sc || !st.frames.length) return stats;
-        const b = sc.villageId === 'wayanad_meppadi' && FloodSim.frameBracket(st.t);
+        const b = FloodSim.frameBracket?.(st.t);
         const k = b ? b.k0 : Math.max(0, Math.min(st.frames.length - 1, Math.round(st.t / sc.frameEvery)));
         const key = b ? [st.runId, k, b.f1.k, b.a.toFixed(3)].join(':') : [st.runId, k].join(':');
         if (key === statsKey) return stats;
@@ -247,11 +255,14 @@
         return stats;
     }
 
-    // Meppadi display bands are scenario settings, not official warning levels.
-    function accumulationRisk(mean, wet, swiftShare) {
-        const storage = mean >= 1 ? 4 : mean >= 0.3 ? 3 : mean >= 0.1 ? 2 : mean >= 0.02 || wet ? 1 : 0;
+    // Grid display bands are scenario settings, not official warning levels.
+    function accumulationRisk(mean, peak, swiftShare) {
+        const storage = mean >= 1 ? 4 : mean >= 0.3 ? 3 : mean >= 0.1 ? 2 : mean >= 0.02 ? 1 : 0;
+        // A small pool must not disappear into the surrounding dry area.
+        const local = peak >= 1 ? 4 : peak >= 0.3 ? 3 : peak >= 0.1 ? 2 : peak >= 0.02 ? 1 : 0;
         const current = swiftShare >= 0.2 ? 3 : swiftShare > 0 ? 2 : 0;
-        return { risk: Math.max(storage, current), raisedByFlow: current > storage };
+        return { risk: Math.max(storage, local, current), raisedByFlow: current > Math.max(storage, local),
+            raisedByPool: local > storage && local >= current };
     }
 
     // Forecast queries must never seek the player or replace the displayed statistics.
@@ -260,7 +271,6 @@
         const f = st.frames[k], t = st.terrain, cellArea = t.dx * t.dy;
         // Only the displayed grid interpolates. Route screening always requests
         // an exact stored snapshot, independently of the playback clock.
-        const valley = sc.villageId === 'wayanad_meppadi';
         const a = bracket ? bracket.a : 0, g = a ? bracket.f1 : f;
         const time = f.t + (g.t - f.t) * a;
         const cum = FloodScenarios.seriesValueAt(sc.cumRain, sc.tStart, time);
@@ -270,25 +280,29 @@
         const base = st.frames[0].depth;
         return grid.hexes.map(h => {
             let vol = 0, sum = 0, max = 0, wet = 0, atRisk = 0, life = 0, vmax = 0, sed = 0, n = 0, rise = 0;
-            let peakFlux = 0, swift = 0, depthSumMm = 0;
+            let peakFlux = 0, swift = 0, peak = 0, depthSumMm = 0;
             for (const i of h.cells) {
                 const mm = f.depth[i] + a * (g.depth[i] - f.depth[i]) - base[i];
                 if (chan[i]) rise += mm / 1000;
                 const d = Math.max(0, mm) / 1000;
                 vol += d * cellArea;
                 depthSumMm += Math.max(0, mm);
+                peak = Math.max(peak, d);
                 if (d > 0.02 && !chan[i]) { sum += d; n++; sed += f.conc[i] + a * (g.conc[i] - f.conc[i]); }
                 if (!chan[i] && d > max) max = d;             // flood depth on land, not in the river bed
                 if (d > 0.1 && !chan[i]) wet++;                // same threshold the map draws water from
                 const u = f.u[i] + a * (g.u[i] - f.u[i]), v = f.v[i] + a * (g.v[i] - f.v[i]);
                 const sp = Math.hypot(u, v) / 10;
-                if (sp > vmax && d > (valley ? 0.1 : 0.05)) vmax = sp;
-                if (valley && d > 0.1) {
+                if (sp > vmax && d > 0.1) vmax = sp;
+                if (d > 0.1) {
                     peakFlux = Math.max(peakFlux, d * sp);
                     if (d * sp > 1) swift++;
                 }
                 if (d >= 0.3) atRisk += st.cellPop[i];
                 if (d >= 1.5 || d * sp > 1) life += st.cellPop[i];
+            }
+            for (const i of h.edgeCells) {
+                peak = Math.max(peak, (f.depth[i] + a * (g.depth[i] - f.depth[i]) - base[i]) / 1000);
             }
             const land = h.cells.length - h.channelCells;
             const wetFrac = land > 0 ? wet / land : 0;
@@ -300,27 +314,23 @@
             // any visible flooding (a couple of cells or more, or a deep patch) is at least moderate
             else if (wetFrac >= 0.03 || max >= 0.5 || popFrac >= 0.06) risk = 2;
             else if (wet > 0) risk = 1;
-            let index = Math.round(100 * Math.min(1, 0.4 * Math.min(1, max / 2.5) + 0.35 * wetFrac + 0.25 * Math.min(1, popFrac * 3)));
             const exposureRisk = risk;
+            // Normalize by the modeled portion of the hexagon, including dry cells.
             const stored = depthSumMm / (h.cells.length * 1000);
-            let raisedByFlow = false;
-            if (valley) {
-                // Normalize by the portion inside the village, including dry cells.
-                const rating = accumulationRisk(stored, wet, swift / h.cells.length);
-                risk = rating.risk;
-                raisedByFlow = rating.raisedByFlow;
-                index = Math.round(100 * Math.min(1, stored));
-            }
+            const rating = accumulationRisk(stored, peak, swift / h.cells.length);
+            risk = rating.risk;
+            const raisedByFlow = rating.raisedByFlow;
+            let raisedByRiver = false, index = Math.round(100 * Math.min(1, stored));
             // river in spate: the channel and the land between its embankments
             // are the most dangerous ground in a riverine flood
             const riverRise = h.channelCells ? Math.max(0, rise / h.channelCells) : 0;
             if (sc.riverCorridor && h.channelCells) {
                 const rr = riverRise >= 2 ? 4 : riverRise >= 1 ? 3 : riverRise >= 0.4 ? 2 : 0;
-                if (rr > risk) risk = rr;
+                if (rr > risk) { risk = rr; raisedByRiver = true; }
                 index = Math.max(index, Math.round(Math.min(100, riverRise * 36)));
             }
             return {
-                volume: vol, stored, raisedByFlow, exposureRisk,
+                volume: vol, stored, peak, raisedByPool: rating.raisedByPool, raisedByFlow, raisedByRiver, exposureRisk,
                 meanDepth: n ? sum / n : 0, maxDepth: max, wetFrac, atRisk, lifeRisk: life, riverRise,
                 maxSpeed: vmax, peakFlux, sediment: n ? sed / n / 255 : 0, rainMm: cum * h.rainWeight, risk, index, t: time
             };
@@ -332,11 +342,10 @@
         compute();
         if (!force && appliedKey === statsKey) return;
         appliedKey = statsKey;
-        const valley = FloodSim.state.scenario.villageId === 'wayanad_meppadi';
         let changed = force;
         stats.forEach((s, idx) => {
             const hex = grid.hexes[idx];
-            if (!force && valley && hex.painted === s.risk) return;
+            if (!force && hex.painted === s.risk) return;
             hex.painted = s.risk;
             changed = true;
             map.setFeatureState({ source: 'flood-grid-src', id: idx }, { risk: s.risk });
@@ -369,24 +378,25 @@
         ];
         const simRows = sim ? [
             ['Water accumulated', fmtVol(s.volume)],
-            ...(vid === 'wayanad_meppadi' ? [['Grid average', (100 * s.stored).toFixed(1) + ' cm'],
-                ['Risk driver', s.raisedByFlow ? 'Fast current' : 'Accumulation'],
+            ['Grid average', (100 * s.stored).toFixed(1) + ' cm'],
+                ['Risk driver', s.raisedByRiver ? 'River rise' : s.raisedByFlow ? 'Fast current' : s.raisedByPool ? 'Local flooding' : 'Accumulation'],
+                ['Deepest rise', (s.peak * 100).toFixed(1) + ' cm'],
                 ['Fastest current', s.maxSpeed.toFixed(1) + ' m/s'],
-                ['Peak depth × speed', s.peakFlux.toFixed(2) + ' m²/s']] : []),
-            [vid === 'wayanad_meppadi' ? 'Wet mean / max' : 'Depth mean / max', `${s.meanDepth.toFixed(2)} / ${s.maxDepth.toFixed(2)} m`],
+                ['Peak depth × speed', s.peakFlux.toFixed(2) + ' m²/s'],
+            ['Wet mean / max', `${s.meanDepth.toFixed(2)} / ${s.maxDepth.toFixed(2)} m`],
             ['Area under water', `${Math.round(s.wetFrac * 100)} %`],
             ...(h.channelCells && FloodSim.state.scenario && FloodSim.state.scenario.riverCorridor ? [['River above normal', `${s.riverRise.toFixed(2)} m`]] : [])
         ] : null;
         const dl = (rows) => `<dl class="readout">${rows.map(([k, v]) => `<dt>${k}</dt><dd class="mono">${v}</dd>`).join('')}</dl>`;
         const tLabel = sim ? `T+${String(Math.floor(s.t / 3600)).padStart(2, '0')}:${String(Math.floor(s.t % 3600 / 60)).padStart(2, '0')}` : '';
-        if (compact && vid === 'wayanad_meppadi' && simRows) {
+        if (compact && simRows) {
             return `<div class="grid-card"><div class="grid-card__head">
                 <span class="mono">${h.id} · ${tLabel}</span>
                 <span class="risk-chip" data-risk="${lvl}">${lvl ? RISK[lvl] : 'Minimal'}</span>
-                </div>${dl(simRows.slice(0, 4))}</div>`;
+                </div>${dl(simRows.slice(0, 5))}</div>`;
         }
         return `<div class="grid-card">
-            <div class="grid-card__head"><span class="mono">${h.id}</span><span class="risk-chip" data-risk="${lvl}">${sim ? (vid === 'wayanad_meppadi' ? (lvl ? RISK[lvl] : 'Minimal') : `${RISK[lvl]} · ${s.index}`) : 'Before storm'}</span></div>
+            <div class="grid-card__head"><span class="mono">${h.id}</span><span class="risk-chip" data-risk="${lvl}">${sim ? (lvl ? RISK[lvl] : 'Minimal') : 'Before storm'}</span></div>
             <div class="grid-card__sec">Terrain &amp; people</div>${dl(gisRows)}
             ${simRows ? `<div class="grid-card__sec">Flood at ${tLabel}</div>${dl(simRows)}` : '<div class="grid-card__note">Play the scenario to see water in this cell.</div>'}
         </div>`;
@@ -430,7 +440,7 @@
     function syncLabels() {
         if (!map || !grid) return;
         const z = map.getZoom();
-        if (visible && z >= 10.8 && !labels.length) {
+        if (visible && z >= 11.8 && !labels.length) {
             labels = grid.hexes.map(h => {
                 const el = document.createElement('div');
                 el.className = 'hex-label';
@@ -443,7 +453,7 @@
         labels.forEach(l => {
             const r = stats[l.idx] ? stats[l.idx].risk : 0;
             const show = visible && (FloodSim.state.scenario.villageId === 'wayanad_meppadi' ?
-                z >= 14 || (z >= 12.5 && r >= 3) : z >= 12.3 || (z >= 10.8 && r >= 2));
+                z >= 14 || (z >= 12.5 && r >= 3) : z >= 13 || (z >= 11.8 && r >= 3));
             l.el.style.display = show ? '' : 'none';
         });
     }

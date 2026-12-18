@@ -46,12 +46,10 @@
     }
 
     // ------------------------------------------------------------ scenario
-    const overlays = { valley: { grid: false, slope: false }, plains: { grid: true, slope: true } };
     function syncWaterLegend() {
-        const valley = document.body.classList.contains('meppadi-sim');
         const depth = FloodRender.get('style') === 'depth';
         $('layerFlow').querySelector('.layer-row__name').textContent =
-            valley && !depth ? 'Currents and flow arrows' : 'Flow direction';
+            !depth ? 'Currents and flow arrows' : 'Flow direction';
         const ramp = $(depth ? 'legendDepth' : 'legendNatural');
         const legend = $('mapLegend').firstElementChild;
         legend.hidden = !FloodRender.get('water');
@@ -62,10 +60,9 @@
     function onScenario(sc) {
         const valley = sc.villageId === 'wayanad_meppadi';
         const hasReplay = valley && sc.pulses.length > 0;
-        if (document.body.classList.contains('meppadi-sim') !== valley) {
-            overlays[valley ? 'plains' : 'valley'] = { grid: FloodGrid.visible, slope: FloodRender.get('slope') };
-            const { grid, slope } = overlays[valley ? 'valley' : 'plains'];
-            document.body.classList.toggle('meppadi-sim', valley);
+        if (!document.body.classList.contains('meppadi-sim')) {
+            const grid = false, slope = false;
+            document.body.classList.add('meppadi-sim');
             FloodGrid.setVisible(grid);
             FloodRender.set('slope', slope);
             $('layerGrid').classList.toggle('active', grid);
@@ -73,24 +70,24 @@
             $('gridLegend').hidden = $('mapLegendGrid').hidden = !grid;
         }
         for (const legend of [$('gridLegend'), $('mapLegendGrid').querySelector('.map-legend__swatches')]) {
-            legend.firstElementChild.lastChild.textContent = valley ? 'Minimal' : 'Safe';
+            legend.firstElementChild.lastChild.textContent = 'Minimal';
             let low = legend.querySelector('.grid-low');
             if (!low) {
                 low = document.createElement('span');
                 low.className = 'grid-low';
-                low.innerHTML = '<i style="background:#56b84f"></i>Low';
+                low.innerHTML = '<i style="background:#ffe579"></i>Low';
                 legend.firstElementChild.after(low);
             }
-            low.hidden = !valley;
-            legend.style.flexWrap = valley ? 'wrap' : '';
-            legend.title = valley ? 'Grid average · low from 2 cm or local flooding, moderate from 10 cm, high from 30 cm, severe from 1 m. Fast currents can raise risk.' : '';
+            low.hidden = false;
+            legend.style.flexWrap = 'wrap';
+            legend.title = 'Low from 2 cm locally. Peak rise of 10 cm, 30 cm and 1 m triggers moderate, high and severe. Fast currents and river rise can raise risk.';
         }
         $('btnTour').disabled = false;
-        $('btnTour').textContent = hasReplay ? 'Valley replay' : 'Guided replay';
+        $('btnTour').textContent = hasReplay ? 'Valley replay' : valley ? 'Guided replay' : 'Flood replay';
         $('btnTour').title = hasReplay ? 'Follow the simulated surge through Mundakkai and Chooralmala' :
-            'Play the scenario and fly to each major event';
+            valley ? 'Play the scenario and fly to each major event' : 'Watch water spread across the floodplain';
         syncWaterLegend();
-        $('opsAlert').querySelector('.alert-chip__label').textContent = valley ? 'Simulated alert' : 'Alert';
+        $('opsAlert').querySelector('.alert-chip__label').textContent = 'Simulated alert';
         $('opsFloodType').textContent = sc.flood_type;
         $('opsFloodType').title = sc.summary;
         $('layerSlope').hidden = !sc.landslide;
@@ -253,7 +250,7 @@
     // ------------------------------------------------------------ exposure lists
     function renderLists(s, force) {
         const d = s.derived;
-        const sampleTime = s.scenario.villageId === 'wayanad_meppadi' ? s.t : d?.t;
+        const sampleTime = s.t;
         const key = [FloodSim.state.runId, sampleTime, d?.t, FloodSim.state.facilityCells.length].join(':');
         if (!force && key === lastListKey) return;
         lastListKey = key;
@@ -261,7 +258,7 @@
             const ranked = FloodGrid.ranked(15);
             $('opsGridList').innerHTML = ranked.length ? ranked.map(r => `
                 <div class="xrow" data-hex="${r.idx}">
-                    <span class="xrow__name mono">${r.hex.id}</span><span class="risk-chip" data-risk="${r.s.risk}">${FloodGrid.RISK[r.s.risk]} · ${s.scenario.villageId === 'wayanad_meppadi' ? (r.s.stored * 100).toFixed(1) + ' cm avg' : r.s.index}</span>
+                    <span class="xrow__name mono">${r.hex.id}</span><span class="risk-chip" data-risk="${r.s.risk}">${FloodGrid.RISK[r.s.risk]} · ${(r.s.stored * 100).toFixed(1) + ' cm avg'}</span>
                     <span class="xrow__sub">${r.s.maxDepth.toFixed(1)} m max · ${Math.round(r.s.wetFrac * 100)}% flooded · ${(r.s.volume / 1e6).toFixed(2)} M m³</span>
                     <span class="xrow__sub mono">${fmtInt(r.s.atRisk)} at risk</span>
                 </div>`).join('') : '<div class="empty-note">No grid cell has standing water yet.</div>';
@@ -277,15 +274,15 @@
 
         const fac = FloodSim.state.facilityCells;
         const meppadi = FloodSim.state.villageId === MeppadiRouting.AREA;
-        const STATUS = meppadi
-            ? { ok: 'Below 15 cm', access: 'Water nearby', inundated: 'Deep water' }
-            : { ok: 'Operational', access: 'Access cut', inundated: 'Inundated' };
+        const bracket = FloodSim.frameBracket(s.t);
         $('opsFacilities').innerHTML = fac.length ? fac.map((f, i) => {
-            const st = d ? d.facilities[i] : { status: 'ok', depth: 0 };
+            const depth = ShelterStatus.depthAt(MeppadiRouting.siteCells(FloodSim.state.terrain, f), bracket);
+            const info = ShelterStatus.assess(f, depth);
+            const level = depth == null || depth >= 0.02 ? (depth >= 0.1 ? 'inundated' : 'access') : 'ok';
             return `<div class="xrow" data-fac="${i}">
-                <span class="xrow__name">${esc(f.name)}</span><span class="status status--${st.status}">${STATUS[st.status]}</span>
-                <span class="xrow__sub">${meppadi && !f.osm ? 'Scenario facility' : meppadi && f.type === 'shelter' ? 'Past relief camp · opening unknown' : esc(String(f.type).replace(/_/g, ' '))}${f.capacity ? ` · capacity ${fmtInt(f.capacity)}` : ''}</span>
-                <span class="xrow__sub mono">${st.depth.toFixed(2)} m</span></div>`;
+                <span class="xrow__name">${esc(f.name)}</span><span class="status status--${level}">${info.flood}</span>
+                <span class="xrow__sub">${f.candidate ? 'Shelter status unknown' : !f.osm ? 'Scenario facility' : meppadi && f.type === 'shelter' ? 'Past relief camp · opening unknown' : esc(String(f.type).replace(/_/g, ' '))}${info.assumed ? ' · Assumed' : ''} · Capacity ${info.capacity == null ? 'unknown' : fmtInt(info.capacity)} · Supplies ${info.supplies.toLowerCase()}</span>
+                <span class="xrow__sub mono">${depth == null ? 'Unknown' : (depth * 100).toFixed(1) + ' cm'}</span></div>`;
         }).join('') : '<div class="empty-note">No facilities mapped for this area.</div>';
     }
 
@@ -296,14 +293,25 @@
         const facility = inspectLngLat.facility;
         if (facility) {
             const access = facility.access;
+            const state = FloodSim.state;
+            const depth = ShelterStatus.depthAt(MeppadiRouting.siteCells(state.terrain, facility),
+                FloodSim.frameBracket(state.t));
+            const info = ShelterStatus.assess(facility, depth);
+            const value = v => v == null ? 'Unknown' : String(v);
             const position = xy => xy[1].toFixed(6) + ', ' + xy[0].toFixed(6);
             $('simInspectorTitle').textContent = facility.name;
             body.innerHTML = `<div class="inspector-section">
                 <a class="facility-link" href="https://www.openstreetmap.org/${esc(facility.osm)}" target="_blank" rel="noopener">© OpenStreetMap contributors ↗</a>
                 <div class="mono">${position(facility.lngLat)}</div>
+                <div class="subhead">Simulated flood status</div>
+                <div>${info.flood} · ${depth == null ? 'Depth unknown' : (depth * 100).toFixed(1) + ' cm max'}</div>
+                <div class="subhead">${info.assumed ? 'Scenario assumptions · unverified' : 'Recorded inventory'}</div>
+                <div>Total holding capacity · ${value(info.capacity)} people</div>
+                <div>Food packs ${value(info.food)} · Water packs ${value(info.water)}</div>
+                <div>24 h supplies at full capacity · ${info.supplies}</div>
                 <div class="subhead">Closest mapped street approach</div>
                 ${access ? `<div class="mono">${position(access.coordinates)}</div>Gap to site · ${access.gap_m} m` : 'No clear approach within 35 m'}
-                <div class="empty-note">${facility.past_camp_source ? 'Past relief camp. Gate, opening and capacity unconfirmed.' : 'No verified relief camp record. Excluded from shelter routing.'}</div>
+                <div class="empty-note">${facility.candidate ? 'Mapped site. Shelter status, access and capacity unverified.' : facility.past_camp_source ? 'Past relief camp. Gate, opening and capacity unconfirmed.' : 'No verified relief camp record. Excluded from shelter routing.'}</div>
             </div>`;
             return;
         }
@@ -406,7 +414,7 @@
         $('masterPlayBtn').addEventListener('click', () => { stopTour(); FloodSim.toggle(); });
         $('btnTour').addEventListener('click', () => {
             if (tour.active) return stopTour();
-            if (FloodSim.state.scenario?.villageId === 'wayanad_meppadi' && FloodSim.state.scenario.pulses.length) {
+            if (FloodSim.state.scenario && (FloodSim.state.scenario.villageId !== 'wayanad_meppadi' || FloodSim.state.scenario.pulses.length)) {
                 return MeppadiReplay.open();
             }
             startTour();
@@ -486,7 +494,7 @@
             const f = FloodSim.state.facilityCells[Number(el.dataset.fac)];
             if (f) {
                 flyTo(f.lngLat, 15.5);
-                if (appState.currentVillageId === MeppadiRouting.AREA && f.osm) {
+                if (MeppadiRouting.supports(appState.currentVillageId) && f.osm) {
                     openInspector({ lng: f.lngLat[0], lat: f.lngLat[1], facility: f });
                     $('simInspector').scrollIntoView({ block: 'nearest' });
                 }
@@ -549,7 +557,8 @@
         terrainExaggeration(id) { return terrainOn ? (VIEW[id] || VIEW.default).exaggeration : 0; },
         applyTerrain(id) {
             if (!map || !map.getSource('terrainSource')) return;
-            map.setTerrain({ source: 'terrainSource', exaggeration: global.OpsUI.terrainExaggeration(id) });
+            const source = id === 'wayanad_meppadi' ? 'terrainSource' : 'plainsTerrain';
+            map.setTerrain({ source, exaggeration: global.OpsUI.terrainExaggeration(id) });
             if (global.FloodRender) FloodRender.invalidate();
         },
         /** Frame the whole village / district in 3D, leaving room for the side panels. */

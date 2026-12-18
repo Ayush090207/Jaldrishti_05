@@ -4,16 +4,26 @@
     'use strict';
 
     const $ = id => document.getElementById(id);
-    const { AREA, create, forecast } = MeppadiRouting;
+    const { create, forecast, supports } = MeppadiRouting;
     const EMPTY = { type: 'FeatureCollection', features: [] };
-    const EXAMPLES = { walkTown: [76.132, 11.5529], walkNorth: [76.1221, 11.563] };
+    const towns = {
+        wayanad_meppadi: { name: 'Meppadi', center: [76.1314, 11.5547],
+            examples: [['Meppadi town', [76.132, 11.5529]], ['Kappamkolly', [76.1221, 11.563]]] },
+        darbhanga: { name: 'Darbhanga', center: [85.898, 26.151],
+            examples: [['Town centre', [85.8948437, 26.1449715]], ['North side', [85.8950082, 26.1569797]]] },
+        dhemaji: { name: 'Dhemaji', center: [94.558, 27.472],
+            examples: [['Town centre', [94.5584141, 27.4688201]], ['South side', [94.5712432, 27.4610655]]] }
+    };
+    let AREA, town;
+    const cellWidth = () => Math.round(FloodSim.state.terrain.dx) + ' m';
     const ERRORS = {
-        far: ['Outside walking coverage', 'Select a point in Meppadi within 200 m of a mapped street.'],
+        capacity: ['No eligible destinations', 'No reachable site passes the capacity and flood checks.'],
+        far: ['Outside walking coverage', 'Select a point in town within 200 m of a mapped street.'],
         barrier: ['Choose an outdoor starting point', 'This point overlaps a mapped building, waterway or other barrier. Try the entrance outside.'],
         blocked: ['No clear way to the street', 'No connection within 200 m passed the terrain, obstacle and storm checks. Try another outdoor location.'],
         hazard: ['Start in a risk area', 'Water or elevated risk affects this point. Choose a different starting point.'],
-        closed: ['No suitable shelter found', 'No mapped camp passes the checks for the rest of this storm.'],
-        disconnected: ['No connected walking route', 'No route reaches a suitable camp in time without a crossing, a gap in the streets or a risk area.'],
+        closed: ['No suitable destination found', 'No mapped facility passes the checks for the rest of this storm.'],
+        disconnected: ['No connected walking route', 'No route reaches a suitable facility in time without a crossing, a gap in the streets or a risk area.'],
         horizon: ['Too little forecast time', 'Move the storm clock earlier to check a complete walk.']
     };
     const line = coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } });
@@ -25,9 +35,20 @@
 
     function setArea(area) {
         const entry = $('btnFindRescue');
-        if (area === AREA) {
+        if (AREA !== area) {
+            session++;
+            dataPromise = data = graph = hazard = forecastRun = preparing = point = null;
+            AREA = area;
+            town = towns[area];
+        }
+        if (supports(area)) {
+            town.examples.forEach(([label, xy], i) => {
+                const button = $(i ? 'walkNorth' : 'walkTown');
+                button.textContent = label;
+                button.onclick = () => choose(xy);
+            });
             $('btnHidePanels').before(entry);
-            entry.textContent = 'Find shelter';
+            entry.textContent = AREA === MeppadiRouting.AREA ? 'Find shelter' : 'Find route';
         } else {
             $('btnResetView').after(entry);
             entry.textContent = 'Plan evacuation route';
@@ -61,6 +82,10 @@
         stroke('walk-trace', 'walk-route', '#57ffcc', 5.5, 1);
     }
 
+    const sidePanel = () => matchMedia('(min-width: 950px)').matches;
+    function currentInventory() {
+        return ShelterStatus.inventory(graph.camps, FloodSim.frameBracket(FloodSim.state.t));
+    }
     function showGuide() {
         const st = FloodSim.state;
         const source = map.getSource('walk-streets');
@@ -70,7 +95,7 @@
         hintsFor = key;
         // At storm onset the plain street map helps users select a point
         // while the worker finishes. Never draw unchecked hints over a storm.
-        const paths = hazard ? graph.guides(st.t, hazard) : st.t === 0
+        const paths = hazard ? graph.guides(st.t, hazard, currentInventory()) : st.t === 0
             ? data.streets.map(street => street.nodes.map(id => data.nodes[id])) : [];
         source.setData({ type: 'FeatureCollection', features: paths.map(line) });
     }
@@ -89,6 +114,8 @@
         if (source) source.setData(EMPTY);
         if (map.getSource('walk-approach')) map.getSource('walk-approach').setData(EMPTY);
         $('walkInfo').hidden = true;
+        $('walkStats').hidden = $('walkChoices').hidden = true;
+        $('walkCard').classList.remove('has-route');
         $('walkDetails').setAttribute('aria-expanded', 'false');
         $('walkDetails').textContent = 'Details';
         $('walkCard').scrollTop = 0;
@@ -101,13 +128,14 @@
         const bottom = Math.min($('walkCard').offsetHeight + 65, height * 0.57);
         map.stop();
         map.fitBounds(bounds, { bearing: 0, pitch: 0, maxZoom: 16.8, duration: duration(),
-            padding: { left: 82, right: 82, top: Math.min(142, height * 0.23), bottom } });
+            padding: sidePanel() ? { left: 480, right: 92, top: 142, bottom: 80 } :
+                { left: 69, right: 69, top: Math.min(120, height * 0.19), bottom } });
     }
 
     function overview() {
-        const close = saved.zoom >= 13;
+        const close = AREA === MeppadiRouting.AREA && saved.zoom >= 13;
         map.stop();
-        map.easeTo({ center: close ? saved.center : [76.1314, 11.5547],
+        map.easeTo({ center: close ? saved.center : town.center,
             zoom: close ? saved.zoom : (innerWidth < 600 ? 14 : 14.45), pitch: 0, bearing: 0,
             padding: { top: 0, left: 0, bottom: 0, right: 0 }, duration: duration() });
     }
@@ -121,6 +149,73 @@
         $('walkCard').classList.toggle('walk-warning', mode === 'error' || !!result?.error);
     }
 
+    let comparing = true;
+    const number = value => value == null ? 'Unknown' : String(value);
+    const capacityText = s => s.capacity == null ? 'Capacity unknown' : 'Holds ' + s.capacity;
+    function renderInventory(routes) {
+        const s = routes[choice].status;
+        $('walkCard').classList.add('has-route');
+        const box = $('walkStats');
+        box.hidden = false;
+        box.replaceChildren();
+        const rows = [
+            ['Flood model', s.flood, s.depth == null ? 'No reading' : (100 * s.depth).toFixed(1) + ' cm max'],
+            ['Total capacity', number(s.capacity), 'People'],
+            ['Supplies · 24 h', s.supplies, number(s.food) + ' food · ' + number(s.water) + ' water']
+        ];
+        rows.forEach(([title, value, sub], i) => {
+            const col = document.createElement('div');
+            if ((i === 0 && s.flood !== 'No flooding') || (i === 1 && s.capacity == null) ||
+                (i === 2 && s.supplies !== 'Enough')) col.className = 'caution';
+            for (const [tag, text] of [['span',title], ['strong',value], ['small',sub]]) {
+                const item = document.createElement(tag);
+                item.textContent = text;
+                col.append(item);
+            }
+            box.append(col);
+        });
+        if (routes.some(route => route.status.assumed)) {
+            const note = document.createElement('small');
+            note.className = 'inventory-note';
+            note.textContent = 'Capacity and supply packs are scenario assumptions, unverified.';
+            box.append(note);
+        }
+        const list = $('walkChoices'), toggle = $('walkNext');
+        toggle.hidden = routes.length < 2;
+        list.hidden = !comparing || toggle.hidden;
+        toggle.setAttribute('aria-expanded', String(!list.hidden));
+        toggle.textContent = list.hidden ? 'Compare (' + routes.length + ')' : 'Hide routes';
+        list.replaceChildren();
+        if (list.hidden) return;
+        const title = document.createElement('p');
+        title.textContent = 'Ranked by supplies, walking distance and total capacity.';
+        list.append(title);
+        const items = document.createElement('div');
+        items.className = 'walk-list';
+        list.append(items);
+        routes.forEach((route, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-pressed', String(choice === index));
+            const name = document.createElement('span'), distance = document.createElement('b');
+            name.textContent = (index + 1) + '. ' + route.camp.name;
+            distance.textContent = lengthText(route.metres);
+            const summary = document.createElement('small');
+            summary.textContent = [Math.ceil(route.seconds / 60) + ' min', route.status.flood,
+                capacityText(route.status), 'Supplies ' + route.status.supplies.toLowerCase()].join(' · ');
+            button.append(name, distance, summary);
+            button.onclick = () => {
+                choice = index;
+                if (!sidePanel()) comparing = false;
+                draw(true);
+                const selected = list.querySelector('[aria-pressed="true"]');
+                (selected || toggle).focus({preventScroll:true});
+                selected?.scrollIntoView({block:'nearest'});
+            };
+            items.append(button);
+        });
+    }
+
     function showDetails(route) {
         const box = $('walkInfo'), camp = route.camp;
         box.replaceChildren();
@@ -129,6 +224,13 @@
             p.textContent = text;
             box.append(p);
         }
+        const s = route.status;
+        paragraph(s.assumed ? 'Capacity and supply figures are assumptions for this simulation. Confirm locally.'
+            : 'Missing records are shown as unknown. Confirm opening and availability locally.');
+        paragraph('Total holding capacity · ' + number(s.capacity) + ' people');
+        paragraph('One-day packs · Food ' + number(s.food) + ' · Water ' + number(s.water) +
+            '. Supply coverage is assessed at full capacity.');
+        paragraph('Flood check · Maximum simulated depth on the site and approach now. Both pass route screening through the end of the storm.');
         paragraph('Start · ' + coordinates(route.approach[0]));
         if (route.gap >= 1) paragraph('Estimated walk to the street · ' + lengthText(route.gap) +
             '. The dashed line may cross unmapped obstacles or private land. Confirm access locally.');
@@ -141,11 +243,11 @@
         }
         box.append(steps);
         paragraph('Street endpoint · ' + coordinates(camp.access.coordinates) + ' · ' + camp.access.gap_m + ' m from the mapped grounds. Gate access is unverified.');
-        paragraph('Campus location · ' + coordinates(camp.location) + '. Opening and capacity are unknown.');
-        paragraph('Walking times are estimates. Flood cells are about 100 m wide and can miss flooded streets. This preview excludes mapped water crossings and high-risk areas. Follow local authorities in an emergency.');
+        paragraph('Campus location · ' + coordinates(camp.location) + '. Opening and capacity are unverified.');
+        paragraph('Walking times are estimates. Flood cells are about ' + cellWidth() + ' wide and can miss flooded streets. This preview excludes mapped water crossings and high-risk areas. Follow local authorities in an emergency.');
         const evidence = document.createElement('a');
-        evidence.textContent = 'Past relief camp record ↗';
-        evidence.href = camp.past_camp_source;
+        evidence.textContent = camp.candidate ? 'Mapped facility ↗' : 'Past relief camp record ↗';
+        evidence.href = camp.past_camp_source || 'https://www.openstreetmap.org/' + camp.osm;
         evidence.target = '_blank';
         evidence.rel = 'noopener';
         box.append(evidence);
@@ -156,7 +258,7 @@
         if (result.error) {
             if (result.start) pin(result.start, 'Start', 'start');
             if (reframe && result.start) map.easeTo({ center: result.start, zoom: 15, duration: duration() });
-            status('Meppadi · Simulation', ...ERRORS[result.error]);
+            status(town.name + ' · Simulation', ...ERRORS[result.error]);
             return;
         }
         const route = result.routes[choice], path = route.path;
@@ -164,14 +266,17 @@
         if (path.length > 1) map.getSource('walk-route').setData(line(path));
         if (route.gap > 0) map.getSource('walk-approach').setData(line(route.approach));
         if (route.metres > 40) pin(route.approach[0], 'Start', 'start');
-        pin(last, 'Camp approach', 'camp');
+        pin(last, 'Street endpoint', 'camp');
         const minutes = Math.ceil(route.seconds / 60);
-        const summary = minutes ? '≈ ' + minutes + ' min walk  ·  ' + lengthText(route.metres) : 'At the camp approach';
+        const summary = minutes ? '≈ ' + minutes + ' min walk  ·  ' + lengthText(route.metres) : 'At the street endpoint';
         const offset = route.gap >= 1 ? 'Dashed line · ' + lengthText(route.gap) + ' estimated to the street. ' : '';
-        status('Simulation  ·  ' + summary, route.camp.name,
-            offset + 'Past relief camp. Check road access and opening with local officials.', 'result');
-        $('walkNext').hidden = result.routes.length < 2;
-        $('walkNext').textContent = choice ? 'Next shelter' : 'Other shelter';
+        const warning = route.camp.unmapped_entrance
+            ? 'Unverified site · Route stops ' + route.camp.access.gap_m + ' m short. Entrance path unmapped.'
+            : route.camp.candidate ? 'Unverified site · Shelter status and access unknown.'
+            : 'Past relief camp · Confirm opening and access locally.';
+        const rank = result.routes.length === 1 ? 'Only eligible route' : 'Priority ' + (choice + 1) + ' of ' + result.routes.length;
+        status('Simulation · ' + rank + ' · ' + summary, route.camp.name, warning + ' ' + offset, 'result');
+        renderInventory(result.routes);
         showDetails(route);
         if (reframe) fit(route.approach.concat(path));
     }
@@ -199,24 +304,24 @@
             clearPath();
             status('Route unavailable', failure, 'Return to the dashboard and retry. No route can be checked yet.', 'error');
         } else if (!data || !map.getSource('walk-route')) {
-            status('Meppadi · Simulation', 'Loading streets…', 'You can already tap your starting point.', 'loading');
+            status(town.name + ' · Simulation', 'Loading streets…', 'You can already tap your starting point.', 'loading');
         } else if (hazard && st.t + hazard.step > hazard.end) {
             result = { error: 'horizon' };
             draw(false);
             $('walkExamples').hidden = true;
         } else if (!point) {
             clearPath();
-            status('Meppadi · Walking simulation', 'Where are you starting?',
-                hazard ? 'Tap an outdoor location. We’ll look for a way to a street within 200 m. Flood estimates use a 100 m grid.'
+            status(town.name + ' · Walking simulation', 'Where are you starting?',
+                AREA !== MeppadiRouting.AREA ? 'Town streets only · Tap outdoors or try an example. Sites are unverified. Flood grid ≈ ' + cellWidth() + '.' : hazard ? 'Tap outdoors within 200 m of a street. Compare reachable sites by supplies, distance and capacity. Check shelter status locally.'
                     : 'Tap an outdoor location or choose a starting point. The simulation is still checking routes.');
         } else if (!hazard || forecastRun !== st.runId || st.scenario?.villageId !== AREA) {
             clearPath();
             pin(point, 'Start', 'start');
             const progress = st.scenario?.villageId === AREA ? Math.floor((st.frames.at(-1)?.t || 0) / st.scenario.tEnd * 100) : 0;
-            status('Meppadi · Simulation', 'Checking the storm forecast…',
-                st.done ? 'Checking streets and shelter grounds for flood risk.' : 'Simulating 24 hours of rain · ' + Math.max(0, progress) + '%', 'loading');
+            status(town.name + ' · Simulation', 'Checking the storm forecast…',
+                st.done ? 'Checking streets and destinations for flood risk.' : 'Simulating 24 hours of rain · ' + Math.max(0, progress) + '%', 'loading');
         } else {
-            result = graph.plan(point, st.t, hazard);
+            result = graph.plan(point, st.t, hazard, currentInventory());
             draw(reframe);
         }
         if (map.getLayer('walk-hints')) {
@@ -227,6 +332,7 @@
     }
 
     function choose(xy) {
+        comparing = true;
         point = xy;
         refresh();
     }
@@ -258,7 +364,7 @@
             forecastRun = run;
         } catch (err) {
             if (!current()) return;
-            console.error('Meppadi risk check failed', err);
+            console.error('Route risk check failed', err);
             failure = 'Could not check flood risk';
         }
         if (current()) {
@@ -286,18 +392,20 @@
         overview();
         refresh();
         try {
-            if (!dataPromise) dataPromise = read('data/routing/meppadi.json?v=2');
-            data = await dataPromise;
+            if (!dataPromise) dataPromise = read('data/routing/' + AREA.replace('wayanad_', '') + '.json?v=4');
+            const loaded = await dataPromise;
+            if (token !== session) return;
+            data = loaded;
             if (data.barrierCoverage !== 'full') throw new Error('Outdated obstacle data');
             if (token !== session) return;
             layers();
             refresh();
             prepare();
         } catch (err) {
-            dataPromise = null;
             if (token !== session) return;
-            console.error('Meppadi network unavailable', err);
-            failure = 'Could not load streets and camps';
+            dataPromise = null;
+            console.error('Street network unavailable', err);
+            failure = 'Could not load streets and facilities';
             refresh();
         }
     }
@@ -325,14 +433,18 @@
         setArea(area);
         $('walkBack').onclick = () => toggleRescueMode();
         $('walkNew').onclick = () => { choose(null); overview(); };
-        for (const [id, xy] of Object.entries(EXAMPLES)) $(id).onclick = () => choose(xy);
         $('walkNext').onclick = () => {
-            choice = (choice + 1) % result.routes.length;
+            comparing = !comparing;
             draw(true);
         };
         $('walkDetails').onclick = () => {
             const open = $('walkInfo').hidden;
+            if (open && !$('walkChoices').hidden) {
+                comparing = false;
+                renderInventory(result.routes);
+            }
             $('walkInfo').hidden = !open;
+            if (open) $('walkCard').scrollTop = Math.max(0, $('walkInfo').offsetTop - 75);
             $('walkDetails').setAttribute('aria-expanded', String(open));
             $('walkDetails').textContent = open ? 'Close details' : 'Details';
         };

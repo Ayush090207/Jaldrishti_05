@@ -6,8 +6,7 @@
     const AREA = 'wayanad_meppadi';
     const CLEAR = 65535;
     const LIMIT = 200; // maximum estimated approach length, in metres
-    const MX = 109080, MY = 110620;
-    const distance = (a, b) => Math.hypot((a[0] - b[0]) * MX, (a[1] - b[1]) * MY);
+    const supports = id => [AREA, 'darbhanga', 'dhemaji'].includes(id);
 
     // Keep the original conservative street buffer even though the new
     // shoreline no longer widens deep channels into neighbouring cells.
@@ -48,13 +47,13 @@
         const { scenario: sc, terrain: t, frames } = state;
         const count = t.nx * t.ny;
         const regularCount = 1 + sc.tEnd / sc.frameEvery;
-        if (!state.done || sc.villageId !== AREA || frames.length < regularCount) {
-            throw new Error('Incomplete Meppadi simulation');
+        if (!state.done || !supports(sc.villageId) || (t.id && t.id !== sc.villageId) || frames.length < regularCount) {
+            throw new Error('Incomplete or mismatched simulation');
         }
         const next = new Array(regularCount);
         const row = new Uint16Array(count).fill(CLEAR);
         const slopes = [];
-        for (let i = 0; i < count; i++) if (t.slope[i] >= 26) slopes.push(i);
+        for (let i = 0; i < count; i++) if (sc.villageId === AREA && t.slope[i] >= 26) slopes.push(i);
         for (let k = frames.length - 1; k >= 0; k--) {
             if (!stillCurrent()) return null;
             const frame = frames[k], blocked = new Uint8Array(count);
@@ -91,6 +90,12 @@
             for (let x = Math.min(i % nx, j % nx); x <= Math.max(i % nx, j % nx); x++) result.push(row * nx + x);
         }
         return result;
+    }
+
+    function siteCells(terrain, site) {
+        const area = site.campus_bounds ? cells(terrain, ...site.campus_bounds) : [site.cell];
+        const link = site.access ? cells(terrain, site.access.coordinates, site.access.frontage) : [];
+        return [...new Set([...area, ...link])];
     }
 
     function box(ring) {
@@ -154,7 +159,11 @@
     }
 
     function create(network, sites, terrain) {
-        if (network.area !== AREA || terrain.id !== AREA) throw new Error('Wrong routing area');
+        const id = network.area, valley = id === AREA;
+        if (!supports(id) || terrain.id !== id) throw new Error('Wrong routing area');
+        const MX = valley ? 109080 : 111320 * Math.cos((network.bounds[1] + network.bounds[3]) * Math.PI / 360);
+        const MY = valley ? 110620 : 110800;
+        const distance = (a, b) => Math.hypot((a[0] - b[0]) * MX, (a[1] - b[1]) * MY);
         const { nodes, streets, stops } = network;
         const graph = nodes.map(() => []), edges = [];
         const barriers = network.barriers.map(box);
@@ -176,19 +185,23 @@
         const camps = [];
         for (const p of sites) {
             const stop = stops[p.id];
-            if (p.village_id !== AREA || p.type !== 'shelter' || !p.past_camp_source ||
+            const formerCamp = valley && p.type === 'shelter' && p.past_camp_source;
+            const candidate = p.candidate === true && p.osm && !p.past_camp_source &&
+                ['school', 'hospital', 'college', 'university', 'community_centre', 'social_facility', 'townhall', 'ngo'].includes(p.type);
+            const maxGap = formerCamp ? 12 : p.unmapped_entrance && p.type === 'hospital' ? 75 : 35;
+            if (p.village_id !== id || !p.campus_bounds || !(formerCamp || candidate) ||
                 !['open', 'unconfirmed'].includes(p.status) || !p.access || !nodes[stop] ||
-                !(p.access.gap_m <= 12) || (p.capacity != null && (p.occupancy || 0) >= p.capacity)) continue;
+                !(p.access.gap_m <= maxGap) || p.capacity === 0) continue;
             if (distance(nodes[stop], p.access.coordinates) > 0.1 ||
                 !graph[stop].some(edge => edge.street.id === p.access.way)) continue;
             const location = p.lngLat;
-            const covered = [...cells(terrain, ...p.campus_bounds), ...cells(terrain, nodes[stop], p.access.frontage)];
+            const covered = siteCells(terrain, p);
             camps.push({ ...p, location, stop, covered });
         }
 
         // Search from the actual tap. Off-street travel is an estimate, so
         // stop at a nearby reachable road and stay on the graph from there.
-        function approach(point, departure, hazard, clear) {
+        function approach(point, departure, hazard, clear, inventory) {
             const [lng, lat] = point;
             const nearby = barriers.filter(b => b.e >= lng - LIMIT / MX && b.w <= lng + LIMIT / MX &&
                 b.n >= lat - LIMIT / MY && b.s <= lat + LIMIT / MY);
@@ -212,7 +225,7 @@
             }
             if (!options.length) return { error: 'far' };
             options.sort((a, b) => a.gap - b.gap);
-            const { latest } = reachability(departure, hazard);
+            const { latest } = reachability(departure, hazard, inventory);
             const onStreet = options[0].gap < 1;
             const candidates = options.filter(({ edge, gap }) =>
                 (!onStreet || gap < 1) && Math.max(latest[edge.a], latest[edge.b]) >= departure);
@@ -295,13 +308,13 @@
         // Walk backwards from eligible camps, propagating the latest time
         // a walker can leave each junction. Only hint a segment if the whole
         // segment can be traversed and a camp reached before closures.
-        function reachability(departure, { next, step, end }) {
+        function reachability(departure, { next, step, end }, inventory) {
             const row = next[Math.floor(departure / step)];
             if (!row || departure + step > end) return {};
             const latest = new Float64Array(nodes.length).fill(-Infinity);
             const queue = new Queue(), reachable = new Set();
             for (const camp of camps) {
-                if (!camp.covered.every(i => row[i] === CLEAR)) continue;
+                if (inventory?.get(camp.id)?.eligible === false || !camp.covered.every(i => row[i] === CLEAR)) continue;
                 latest[camp.stop] = end;
                 queue.push(camp.stop, -end);
             }
@@ -323,8 +336,8 @@
             return { latest, reachable };
         }
 
-        function guides(departure, hazard) {
-            const { reachable } = reachability(departure, hazard);
+        function guides(departure, hazard, inventory) {
+            const { reachable } = reachability(departure, hazard, inventory);
             if (!reachable) return [];
             const paths = [];
             let last;
@@ -337,10 +350,14 @@
             return paths;
         }
 
-        function plan(point, departure, hazard) {
+        function fromNearestStreet(point, departure, hazard, inventory) {
             const { step, end, next } = hazard;
             const k = Math.floor(departure / step), row = next[k];
             if (!row || departure + step > end) return { error: 'horizon' };
+            if (network.bounds) {
+                const [w, s, e, n] = network.bounds;
+                if (point[0] < w || point[0] > e || point[1] < s || point[1] > n) return { error: 'far' };
+            }
             const cell = terrain.toCell(...point);
             if (cell < 0 || !terrain.mask[cell]) return { error: 'far' };
             if (!clear([cell], 1)) return { error: 'hazard' };
@@ -350,52 +367,89 @@
                 const until = Math.ceil((departure + seconds) / step);
                 return until < next.length && covered.every(i => row[i] > until);
             }
-            const targets = camps.filter(camp => camp.covered.every(i => row[i] === CLEAR));
-            if (!targets.length) return { error: 'closed' };
-            const snap = approach(point, departure, hazard, clear);
+            const clearSites = camps.filter(camp => camp.covered.every(i => row[i] === CLEAR));
+            if (!clearSites.length) return { error: 'closed' };
+            const targets = clearSites.filter(c => inventory?.get(c.id)?.eligible !== false);
+            if (!targets.length) return { error: 'capacity' };
+            const snap = approach(point, departure, hazard, clear, inventory);
             if (snap.error) return snap;
             const { start, gap, edge, fraction } = snap;
-            const times = new Float64Array(nodes.length).fill(Infinity);
-            const previous = new Array(nodes.length), queue = new Queue();
-            function visit(node, from, road, share, time) {
-                const arrival = time + road.seconds * share;
-                if (arrival >= times[node]) return;
-                const covered = from === -1 ? cells(terrain, start, nodes[node]) : road.covered;
-                if (!clear(covered, arrival)) return;
-                times[node] = arrival;
-                previous[node] = { from, street: road.street, metres: road.metres * share };
-                queue.push(node, arrival);
+            // Minimise actual walking distance. Keep faster but longer arrivals
+            // too, since they can still beat a flood closure farther ahead.
+            const labels = new Map(), queue = new Queue();
+            const pending = new Set(targets.map(c => c.stop));
+            function visit(node, from, road, share) {
+                const seconds = (from?.seconds ?? snap.seconds) + road.seconds * share;
+                const metres = road.metres * share;
+                const distance = (from?.distance ?? gap) + metres;
+                const prior = labels.get(node) || [];
+                if (prior.some(l => l.distance <= distance && l.seconds <= seconds)) return;
+                const covered = from ? road.covered : cells(terrain, start, nodes[node]);
+                if (!clear(covered, seconds)) return;
+                const label = { node, from, street: road.street, metres, seconds, distance };
+                labels.set(node, [...prior.filter(l => l.distance < distance || l.seconds < seconds), label]);
+                queue.push(label, distance);
             }
-            visit(edge.a, -1, edge, fraction, snap.seconds);
-            visit(edge.b, -1, edge, 1 - fraction, snap.seconds);
-            while (queue.items.length) {
-                const { node, time } = queue.pop();
-                if (times[node] < time) continue;
-                for (const road of graph[node]) visit(road.a === node ? road.b : road.a, node, road, 1, time);
+            visit(edge.a, null, edge, fraction);
+            visit(edge.b, null, edge, 1 - fraction);
+            while (queue.items.length && pending.size) {
+                const { node: label } = queue.pop();
+                const node = label.node;
+                if (!labels.get(node).includes(label)) continue;
+                pending.delete(node);
+                for (const road of graph[node]) visit(road.a === node ? road.b : road.a, label, road, 1);
             }
             const routes = [];
             for (const camp of targets) {
-                if (!Number.isFinite(times[camp.stop])) continue;
+                const status = inventory?.get(camp.id);
+                const shortest = labels.get(camp.stop)?.reduce((a,b) => a.distance < b.distance ? a : b);
+                if (!shortest) continue;
                 const path = [], legs = [];
                 let metres = gap;
-                for (let i = camp.stop; i !== -1; i = previous[i].from) {
-                    const leg = previous[i];
+                for (let leg = shortest; leg; leg = leg.from) {
                     if (leg.metres < 0.001) continue;
-                    path.push(nodes[i]);
+                    path.push(nodes[leg.node]);
                     metres += leg.metres;
                     const last = legs[legs.length - 1];
                     if (last && last.street.id === leg.street.id) last.metres += leg.metres;
                     else legs.push({ street: leg.street, metres: leg.metres });
                 }
                 path.push(start);
-                routes.push({ camp, metres, seconds: times[camp.stop], path: path.reverse(), legs: legs.reverse(), gap,
+                routes.push({ camp, status, metres, seconds: shortest.seconds, path: path.reverse(), legs: legs.reverse(), gap,
                     approach: snap.path });
             }
-            routes.sort((a, b) => a.seconds - b.seconds);
             return routes.length ? { routes } : { error: 'disconnected', start };
+        }
+
+        function plan(point, departure, hazard, inventory) {
+            const result = fromNearestStreet(point, departure, hazard, inventory);
+            if (result.error) return result;
+            const { routes } = result;
+            // An outdoor tap may be near two separate street networks. If the
+            // first reaches only one site, try another screened approach from
+            // the original tap. Never jump off a mapped street mid-route.
+            if (routes.length === 1 && routes[0].gap >= 1 && camps.length > 1) {
+                const remaining = new Map(inventory);
+                remaining.set(routes[0].camp.id, {eligible:false});
+                const other = fromNearestStreet(point, departure, hazard, remaining);
+                if (other.routes) routes.push(...other.routes);
+            }
+            // Compare similar walking distances in 100 m bands, so a large
+            // facility can't displace a much closer equally stocked one.
+            const stockRank = { Enough: 0, Unknown: 1, Shortage: 2 };
+            routes.sort((a, b) => {
+                if (a.status && b.status) {
+                    const supply = stockRank[a.status.supplies] - stockRank[b.status.supplies];
+                    const band = Math.floor(a.metres / 100) - Math.floor(b.metres / 100);
+                    const capacity = (b.status.capacity ?? 0) - (a.status.capacity ?? 0);
+                    if (supply || band || capacity) return supply || band || capacity;
+                }
+                return a.metres - b.metres || a.seconds - b.seconds;
+            });
+            return { routes: routes.slice(0, 3) };
         }
         return { plan, guides, camps };
     }
 
-    global.MeppadiRouting = { create, forecast, AREA };
+    global.MeppadiRouting = { create, forecast, AREA, supports, siteCells };
 })(globalThis);

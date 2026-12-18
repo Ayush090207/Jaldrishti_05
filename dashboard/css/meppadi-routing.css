@@ -85,6 +85,31 @@
     .topbar__actions:has(#btnFindRescue) { flex-wrap: wrap; }
     .topbar__actions #btnFindRescue { order: -1; }
 }
+#walkStats:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr 1.28fr; border-block: 1px solid #30404b; margin-top: 12px; padding: 11px 0; gap: 6px; }
+#walkStats > div { display: grid; align-content: start; gap: 3px; }
+#walkStats span, #walkStats small, #walkChoices small { font: 12px/1.4 var(--font); color: #bccdd7; }
+#walkStats strong { color: var(--mint); font-size: 14px; }
+#walkStats .inventory-note { grid-column: 1 / -1; margin-top: 3px; }
+#walkStats .caution strong { color: #ffcc80; }
+#walkChoices { margin-top: 14px; }
+#walkChoices p { font-size: 12px; margin-bottom: 9px; }
+.walk-list { max-height: min(29vh, 238px); overflow: auto; overscroll-behavior: contain; display: grid; gap: 5px; scrollbar-width: thin; }
+#walkChoices button { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; text-align: left; background: #172633; border-radius: 8px; border: 1px solid transparent; padding: 10px; font-size: 13px; }
+#walkChoices button:hover { background: #223744; }
+#walkChoices button[aria-pressed=true] { border-color: var(--mint); background: #143831; }
+#walkChoices button:focus-visible { outline-offset: -3px; }
+#walkChoices b { color: var(--mint); }
+#walkChoices small { grid-column: 1 / -1; }
+@media (min-width: 950px) {
+    #walkCard.has-route { left: 20px; transform: none; width: 414px; max-height: calc(100% - 124px); padding: 16px; }
+}
+@media (max-width: 949px) {
+    #walkCard.has-route { max-height: min(56vh, calc(100% - 98px)); padding: 12px; }
+    #walkStats:not([hidden]) { margin-top: 6px; padding: 7px 0; }
+    #walkStats strong { font-size: 13px; }
+    #walkStats small, #walkStats span { font-size: 11px; }
+    #walkView #walkOptions button { font-size: 12px; padding-inline: 6px; }
+}
 @media (prefers-reduced-motion: reduce) {
     #hud { transition: none; }
     #walkView { animation: none; }

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from shapely import STRtree, build_area
 from shapely.affinity import affine_transform
-from shapely.geometry import LineString, Point, Polygon, shape
+from shapely.geometry import LineString, Point, Polygon, shape, box
 from shapely.ops import nearest_points, unary_union
 
 DATA = Path("dashboard/data")
@@ -27,7 +27,7 @@ KERALA = "https://lsgd.kerala.gov.in/en/latest_news/kudumbashree-offers-helping-
 PDNA = "https://sdma.kerala.gov.in/wp-content/uploads/2025/10/Meppadi-Landslide-PDNA_final_new1-2_compressed-compressed.pdf#page=181"
 POLY = "https://www.onmanorama.com/news/kerala/2026/07/08/kalladi-landslip-evacuation-relief-camp.html"
 # OSM object, display name, function, evidence. Other services are for the
-# facility inventory and are never promoted to shelters by elevation alone.
+# facility inventory. Only the evidence-backed sites are former camps.
 SITES = [
     ("way/763029796", "Meppadi Community Health Centre", "hospital", None),
     ("way/839911667", "Government Higher Secondary School, Meppadi", "shelter", KERALA),
@@ -46,6 +46,12 @@ SITES = [
     ("node/8678417918", "Love Shore Special School", "school", None),
     ("way/839481204", "Government UP School, Erumakkoly", "school", None),
     ("way/839885501", "Government LP School, Chulikka", "school", None),
+    ("node/9364765189", "Moopanad LC Church Hall", "community_centre", None),
+    ("way/997186752", "Government Lower Primary School, Mundakai", "school", None),
+    ("way/839598743", "Government Vocational Higher Secondary School, Vellarmala", "school", None),
+    ("way/839474166", "Apjsa Lower Primary School, Kottapadi", "school", None),
+    ("way/1015068296", "Ayurvalley Ayurvedic Hospital, Meppady", "hospital", None),
+    ("way/839607214", "S Lakshmi V Nikethan, Thrikkaippetta", "school", None),
 ]
 STREETS = {"primary", "secondary", "tertiary", "residential", "living_street",
            "unclassified", "service", "footway", "pedestrian", "steps", "path"}
@@ -133,6 +139,9 @@ def segments(objects, nodes, boundary, blocked):
 
 def facilities(objects, nodes, roads, blocked, boundary):
     tree = STRtree([edge[3] for edge in roads])
+    buildings = {Polygon([nodes[n] for n in o["nodes"]]).buffer(0) for o in objects.values()
+                 if o["type"] == "way" and "building" in o.get("tags", {})
+                 and len(o["nodes"]) > 3 and o["nodes"][0] == o["nodes"][-1]}
     points = defaultdict(list)
     records = []
     for number, (key, name, kind, source) in enumerate(SITES, 1):
@@ -140,25 +149,44 @@ def facilities(objects, nodes, roads, blocked, boundary):
         site = Point(nodes[obj["id"]]) if obj["type"] == "node" else Polygon([nodes[n] for n in obj["nodes"]])
         if not site.is_valid or not boundary.covers(site):
             raise ValueError(f"Recheck {key} before refreshing the site inventory")
-        location = site.centroid if site.contains(site.centroid) else site.representative_point()
-        site_id = f"MPD{number:02}"
+        if obj["type"] == "node":
+            # Measure the street gap to the footprint containing the POI.
+            footprints = [blocked.geometries[i] for i in blocked.query(site, predicate="within")
+                          if blocked.geometries[i] in buildings]
+            if footprints:
+                site = min(footprints, key=lambda p: p.area)
+        location = Point(nodes[obj["id"]]) if obj["type"] == "node" else site.centroid if site.contains(site.centroid) else site.representative_point()
+        prefix = {"darbhanga": "DBG", "dhemaji": "DMJ"}.get(AREA, "MPD")
+        site_id = f"{prefix}{number:03}" if AREA in TOWNS else f"MPD{number:02}"
         props = dict(id=site_id, name=name, village_id=AREA, type=kind, osm=key,
                      status="unconfirmed", capacity=None, access=None)
         if source:
             props["past_camp_source"] = source
-            w, s, e, n = site.bounds
-            props["campus_bounds"] = [lnglat(w, s), lnglat(e, n)]
+        else:
+            props["candidate"] = True
+        w, s, e, n = site.bounds
+        props["campus_bounds"] = [lnglat(w, s), lnglat(e, n)]
+        footprint = site.buffer(0) if obj["type"] == "way" else site
         # Record the closest street frontage, never extend a route across
         # unmapped land. A point on the frontage is not a confirmed gate.
-        choices = sorted(tree.query(site.buffer(35)), key=lambda i: (roads[i][3].distance(site), i))
+        # Civil Hospital has a mapped footprint but no mapped driveway.
+        # Only suggest the public-road endpoint and flag the missing link.
+        limit = 75 if key == "node/7150745466" and footprint in buildings else 35
+        choices = sorted(tree.query(site.buffer(limit)), key=lambda i: (roads[i][3].distance(site), i))
         for idx in choices:
             _, _, way, line = roads[idx]
             road_point, edge_point = nearest_points(line, site)
             gap = road_point.distance(edge_point)
-            if gap > 35:
+            if gap > limit:
                 break
-            if gap and blocked.query(LineString([road_point, edge_point]), predicate="intersects").size:
-                continue
+            if gap:
+                hits = blocked.query(LineString([road_point, edge_point]), predicate="intersects")
+                # Touching the destination wall is expected. Never ignore
+                # an intervening building, stream or boundary fence.
+                if any(footprint not in buildings or not blocked.geometries[i].equals(footprint) for i in hits):
+                    continue
+            if gap > 35:
+                props["unmapped_entrance"] = True
             props["access"] = dict(way=way["id"], coordinates=lnglat(road_point.x, road_point.y),
                                    gap_m=round(gap, 1), frontage=lnglat(edge_point.x, edge_point.y))
             points[idx].append((line.project(road_point), site_id))
@@ -203,12 +231,49 @@ def network(roads, frontages):
     return coords, sections, stops
 
 
+# Town extracts use this single Overpass query (bbox order south,west,north,east):
+# [out:json][timeout:90][bbox:S,W,N,E];(way[highway];way[building];way[barrier];
+# way[waterway];nwr[natural~"water|wetland"];
+# nwr[amenity~"school|college|university|hospital|community_centre|shelter"];
+# nwr[social_facility];way[landuse~"reservoir|basin"];);(._;>>;);out body;
+# Run python scripts/build_meppadi_network.py darbhanga darbhanga-osm.json
+TOWNS = {"darbhanga": (85.87, 26.118, 85.93, 26.18),
+         "dhemaji": (94.51, 27.445, 94.625, 27.535)}
+
+
+def town_sites(objects, nodes, boundary):
+    for key, obj in objects.items():
+        tags = obj.get("tags", {})
+        kind = "ngo" if tags.get("office") in {"ngo", "charity"} else tags.get("amenity") or tags.get("building")
+        name = tags.get("name:en") or tags.get("name")
+        if not name or kind not in {"school", "college", "university", "hospital", "community_centre", "ngo", "townhall", "social_facility"}:
+            continue
+        if tags.get("access") in {"no", "private"}:
+            continue
+        if obj["type"] == "node":
+            site = Point(nodes[obj["id"]])
+        elif obj["type"] == "way" and obj["nodes"][0] == obj["nodes"][-1]:
+            site = Polygon([nodes[n] for n in obj["nodes"]])
+        else:
+            continue
+        if site.is_valid and boundary.covers(site):
+            yield key, name, kind, None
+
+
 def main(paths):
+    global AREA, MX, MY, SITES
+    if paths[0] in TOWNS:
+        AREA, paths = paths[0], paths[1:]
+        w, s, e, n = TOWNS[AREA]
+        MX, MY = 111320 * math.cos(math.radians((s+n)/2)), 110800
     objects, timestamp = load_exports(paths)
     nodes = {e["id"]: metres(e["lon"], e["lat"]) for e in objects.values() if e["type"] == "node"}
-    boundary_file = DATA / "raw/boundaries/wayanad_meppadi_boundary.geojson"
+    boundary_file = DATA / f"raw/boundaries/{AREA}_boundary.geojson"
     polygon = shape(json.loads(boundary_file.read_text(encoding="utf-8"))["features"][0]["geometry"])
     boundary = affine_transform(polygon, [MX, 0, 0, MY, -76 * MX, -11 * MY])
+    if AREA in TOWNS:
+        boundary = boundary.intersection(box(*metres(w, s), *metres(e, n)))
+        SITES = list(town_sites(objects, nodes, boundary))
     areas = obstacles(objects, nodes, boundary)
     blocked = STRtree(areas)
     roads = segments(objects, nodes, boundary, blocked)
@@ -219,6 +284,11 @@ def main(paths):
     for polygon in getattr(boundary, "geoms", [boundary]):
         for ring in [polygon.exterior, *polygon.interiors]:
             coords_ring = list(ring.coords)
+            if AREA in TOWNS:
+                # A buffered closed ring has an interior hole. The client
+                # stores exterior rings only, so encode each side separately.
+                areas.extend(LineString([a, b]).buffer(0.5) for a, b in zip(coords_ring, coords_ring[1:]))
+                continue
             areas.extend(LineString(coords_ring[i:i + 25]).buffer(0.5)
                          for i in range(0, len(coords_ring) - 1, 24))
     for obj in objects.values():
@@ -237,7 +307,10 @@ def main(paths):
     result = dict(area=AREA, source="© OpenStreetMap contributors, ODbL 1.0",
                   license="https://www.openstreetmap.org/copyright", snapshot=timestamp,
                   nodes=coords, streets=sections, stops=stops, barriers=rings, barrierCoverage="full")
-    output = DATA / "routing/meppadi.json"
+    if AREA in TOWNS:
+        result["bounds"] = TOWNS[AREA]
+        records = [r for r in records if r["properties"]["access"]]
+    output = DATA / "routing" / (AREA.removeprefix("wayanad_") + ".json")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     havens = DATA / "raw/infrastructure/safe_havens.geojson"

@@ -6,9 +6,10 @@ require('../dashboard/js/flood-sim.js');
 require('../dashboard/js/meppadi-water.js');
 require('../dashboard/js/flood-grid.js');
 
-test('grid conserves accumulated water, interpolates risk and keeps route snapshots independent', () => {
-    const terrain = FloodScenarios.decodeTerrain(require('../dashboard/data/sim/wayanad_meppadi_terrain.json'));
-    const villageId = 'wayanad_meppadi', scenario = FloodScenarios.buildScenario(terrain, villageId, 400);
+for (const villageId of ['wayanad_meppadi', 'darbhanga', 'dhemaji'])
+test(villageId + ' grid conserves accumulated water, interpolates risk and keeps route snapshots independent', () => {
+    const terrain = FloodScenarios.decodeTerrain(require('../dashboard/data/sim/' + villageId + '_terrain.json'));
+    const scenario = FloodScenarios.buildScenario(terrain, villageId, 400);
     const N = terrain.nx * terrain.ny;
     const frames = [0, 40, 120, 300, 1000, 120, 0].map((mm, k) => ({
         k, t: k * 30, depth: new Uint16Array(N).fill(mm), conc: new Uint8Array(N),
@@ -43,6 +44,21 @@ test('grid conserves accumulated water, interpolates risk and keeps route snapsh
             assert.equal(blocked.reduce((sum, x) => sum + x, 0), cells);
             assert.deepEqual(FloodGrid.summary(), summary);
         }
+    }
+    // One wet cell in a mostly dry hex must still be visible.
+    const hex = Array.from({length:FloodGrid.summary().total}, (_, i) => FloodGrid.hex(i))
+        .find(h => h.cells.length > 15 && !h.channelCells);
+    for (const [mm, risk] of [[20, 1], [100, 2], [300, 3], [1000, 4]]) {
+        frames.at(-1).depth[hex.cells[0]] = mm;
+        st.runId = mm;
+        tick();
+        const hit = FloodGrid.ranked(1)[0];
+        assert.equal(hit.s.risk, risk);
+        assert.equal(hit.s.peak, mm / 1000);
+        assert.ok(hit.s.stored < 0.1);
+        const mask = new Uint8Array(N);
+        FloodGrid.markHighRisk(frames.length - 1, mask);
+        if (risk >= 3) assert.equal(mask[hex.cells[0]], 1);
     }
 });
 

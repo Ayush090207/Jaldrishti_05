@@ -4,7 +4,7 @@
   "features": [
     {
       "type": "Feature",
-      "properties": { "id": "MPD01", "name": "Meppadi Community Health Centre", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "way/763029796", "status": "unconfirmed", "capacity": null, "access": {"way": 621374612, "coordinates": [76.1309089, 11.558161], "gap_m": 2.3, "frontage": [76.1308904, 11.5581708]} },
+      "properties": { "id": "MPD01", "name": "Meppadi Community Health Centre", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "way/763029796", "status": "unconfirmed", "capacity": null, "access": {"way": 621374612, "coordinates": [76.1309089, 11.558161], "gap_m": 2.3, "frontage": [76.1308904, 11.5581708]}, "candidate": true, "campus_bounds": [[76.1306155, 11.5581708], [76.1309239, 11.5586162]] },
       "geometry": { "type": "Point", "coordinates": [76.1307701, 11.5583577] }
     },
     {
@@ -49,93 +49,228 @@
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD10", "name": "Family Health Centre, Vazhavatta", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "node/8998387389", "status": "unconfirmed", "capacity": null, "access": null },
+      "properties": { "id": "MPD10", "name": "Family Health Centre, Vazhavatta", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "node/8998387389", "status": "unconfirmed", "capacity": null, "access": null, "candidate": true, "campus_bounds": [[76.143777, 11.6004629], [76.143777, 11.6004629]] },
       "geometry": { "type": "Point", "coordinates": [76.143777, 11.6004629] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD11", "name": "Dr A.P.J. Abdul Kalam Community Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667688917", "status": "unconfirmed", "capacity": null, "access": {"way": 763029327, "coordinates": [76.131185, 11.5593755], "gap_m": 14.5, "frontage": [76.131318, 11.559379]} },
+      "properties": { "id": "MPD11", "name": "Dr A.P.J. Abdul Kalam Community Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667688917", "status": "unconfirmed", "capacity": null, "access": {"way": 763029327, "coordinates": [76.131185, 11.5593755], "gap_m": 14.5, "frontage": [76.131318, 11.559379]}, "candidate": true, "campus_bounds": [[76.131318, 11.559379], [76.131318, 11.559379]] },
       "geometry": { "type": "Point", "coordinates": [76.131318, 11.559379] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD12", "name": "E.M.S. Memorial Town Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667836317", "status": "unconfirmed", "capacity": null, "access": null },
+      "properties": { "id": "MPD12", "name": "E.M.S. Memorial Town Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/8667836317", "status": "unconfirmed", "capacity": null, "access": {"way": 1347579612, "coordinates": [76.1349645, 11.5535046], "gap_m": 6.0, "frontage": [76.13499, 11.5534565]}, "candidate": true, "campus_bounds": [[76.1348037, 11.5531813], [76.1351041, 11.5534565]] },
       "geometry": { "type": "Point", "coordinates": [76.1349809, 11.5532576] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD13", "name": "St. Joseph’s Parish Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "way/804180238", "status": "unconfirmed", "capacity": null, "access": {"way": 621374590, "coordinates": [76.142283, 11.555869], "gap_m": 5.7, "frontage": [76.1422317, 11.5558773]} },
+      "properties": { "id": "MPD13", "name": "St. Joseph’s Parish Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "way/804180238", "status": "unconfirmed", "capacity": null, "access": {"way": 621374590, "coordinates": [76.142283, 11.555869], "gap_m": 5.7, "frontage": [76.1422317, 11.5558773]}, "candidate": true, "campus_bounds": [[76.1421069, 11.5558616], [76.1422626, 11.5561647]] },
       "geometry": { "type": "Point", "coordinates": [76.1421798, 11.5560191] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD14", "name": "WMO English Medium School", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839884005", "status": "unconfirmed", "capacity": null, "access": {"way": 1347579607, "coordinates": [76.1305677, 11.5548623], "gap_m": 19.0, "frontage": [76.1304434, 11.5547415]} },
+      "properties": { "id": "MPD14", "name": "WMO English Medium School", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839884005", "status": "unconfirmed", "capacity": null, "access": {"way": 1347579607, "coordinates": [76.1305677, 11.5548623], "gap_m": 19.0, "frontage": [76.1304434, 11.5547415]}, "candidate": true, "campus_bounds": [[76.1298104, 11.5543631], [76.1304434, 11.5549622]] },
       "geometry": { "type": "Point", "coordinates": [76.1301237, 11.5546787] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD15", "name": "Love Shore Special School", "village_id": "wayanad_meppadi", "type": "school", "osm": "node/8678417918", "status": "unconfirmed", "capacity": null, "access": null },
+      "properties": { "id": "MPD15", "name": "Love Shore Special School", "village_id": "wayanad_meppadi", "type": "school", "osm": "node/8678417918", "status": "unconfirmed", "capacity": null, "access": null, "candidate": true, "campus_bounds": [[76.1384087, 11.555189], [76.1384087, 11.555189]] },
       "geometry": { "type": "Point", "coordinates": [76.1384087, 11.555189] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD16", "name": "Government UP School, Erumakkoly", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839481204", "status": "unconfirmed", "capacity": null, "access": null },
+      "properties": { "id": "MPD16", "name": "Government UP School, Erumakkoly", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839481204", "status": "unconfirmed", "capacity": null, "access": null, "candidate": true, "campus_bounds": [[76.1054043, 11.5514897], [76.1069761, 11.5520074]] },
       "geometry": { "type": "Point", "coordinates": [76.1062472, 11.551754] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "MPD17", "name": "Government LP School, Chulikka", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839885501", "status": "unconfirmed", "capacity": null, "access": {"way": 621374652, "coordinates": [76.1359369, 11.5307098], "gap_m": 1.9, "frontage": [76.1359207, 11.530716]} },
+      "properties": { "id": "MPD17", "name": "Government LP School, Chulikka", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839885501", "status": "unconfirmed", "capacity": null, "access": {"way": 621374652, "coordinates": [76.1359369, 11.5307098], "gap_m": 1.9, "frontage": [76.1359207, 11.530716]}, "candidate": true, "campus_bounds": [[76.1351319, 11.5303671], [76.1359876, 11.5312081]] },
       "geometry": { "type": "Point", "coordinates": [76.1355944, 11.5307972] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH101", "name": "Darbhanga Medical College", "type": "hospital", "village_id": "darbhanga", "capacity": 400, "elevation_m": 58, "has_helipad": true },
-      "geometry": { "type": "Point", "coordinates": [85.898, 26.162] }
+      "properties": { "id": "MPD18", "name": "Moopanad LC Church Hall", "village_id": "wayanad_meppadi", "type": "community_centre", "osm": "node/9364765189", "status": "unconfirmed", "capacity": null, "access": {"way": 621374615, "coordinates": [76.142197, 11.5572815], "gap_m": 2.4, "frontage": [76.1421784, 11.5572694]}, "candidate": true, "campus_bounds": [[76.1419482, 11.5569277], [76.1422448, 11.5572694]] },
+      "geometry": { "type": "Point", "coordinates": [76.1420334, 11.5570422] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH102", "name": "Darbhanga Raj Fort", "type": "shelter", "village_id": "darbhanga", "capacity": 600, "elevation_m": 55, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [85.905, 26.16] }
+      "properties": { "id": "MPD19", "name": "Government Lower Primary School, Mundakai", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/997186752", "status": "unconfirmed", "capacity": null, "access": {"way": 622913237, "coordinates": [76.1549108, 11.4894957], "gap_m": 1.2, "frontage": [76.1549078, 11.4895057]}, "candidate": true, "campus_bounds": [[76.1547764, 11.4895057], [76.1559271, 11.4905844]] },
+      "geometry": { "type": "Point", "coordinates": [76.1553923, 11.4900129] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH103", "name": "Kamla Embankment High Point", "type": "high_ground", "village_id": "darbhanga", "capacity": 200, "elevation_m": 62, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [85.91, 26.145] }
+      "properties": { "id": "MPD20", "name": "Government Vocational Higher Secondary School, Vellarmala", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839598743", "status": "unconfirmed", "capacity": null, "access": {"way": 380928406, "coordinates": [76.1596526, 11.4984883], "gap_m": 0.4, "frontage": [76.1596559, 11.498488]}, "candidate": true, "campus_bounds": [[76.1594686, 11.4973411], [76.1605736, 11.4989746]] },
+      "geometry": { "type": "Point", "coordinates": [76.1600052, 11.4982028] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH104", "name": "LN Mithila University Campus", "type": "shelter", "village_id": "darbhanga", "capacity": 800, "elevation_m": 56, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [85.892, 26.158] }
+      "properties": { "id": "MPD21", "name": "Apjsa Lower Primary School, Kottapadi", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839474166", "status": "unconfirmed", "capacity": null, "access": {"way": 616865724, "coordinates": [76.0952296, 11.5748128], "gap_m": 0.9, "frontage": [76.0952227, 11.5748177]}, "candidate": true, "campus_bounds": [[76.095051, 11.5747993], [76.0952227, 11.574982]] },
+      "geometry": { "type": "Point", "coordinates": [76.0951364, 11.5748935] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH105", "name": "NH-57 Elevated Section", "type": "high_ground", "village_id": "darbhanga", "capacity": 150, "elevation_m": 60, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [85.88, 26.14] }
+      "properties": { "id": "MPD22", "name": "Ayurvalley Ayurvedic Hospital, Meppady", "village_id": "wayanad_meppadi", "type": "hospital", "osm": "way/1015068296", "status": "unconfirmed", "capacity": null, "access": {"way": 621365127, "coordinates": [76.1213499, 11.5669247], "gap_m": 18.8, "frontage": [76.1212402, 11.5670554]}, "candidate": true, "campus_bounds": [[76.1211181, 11.5670554], [76.121249, 11.5671769]] },
+      "geometry": { "type": "Point", "coordinates": [76.1211867, 11.5671205] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH201", "name": "Dhemaji Civil Hospital", "type": "hospital", "village_id": "dhemaji", "capacity": 150, "elevation_m": 82, "has_helipad": true },
-      "geometry": { "type": "Point", "coordinates": [94.558, 27.488] }
+      "properties": { "id": "MPD23", "name": "S Lakshmi V Nikethan, Thrikkaippetta", "village_id": "wayanad_meppadi", "type": "school", "osm": "way/839607214", "status": "unconfirmed", "capacity": null, "access": {"way": 326375913, "coordinates": [76.1323175, 11.5981211], "gap_m": 7.3, "frontage": [76.1322509, 11.598116]}, "candidate": true, "campus_bounds": [[76.1317916, 11.5981074], [76.1322509, 11.5983689]] },
+      "geometry": { "type": "Point", "coordinates": [76.1320155, 11.5982342] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH202", "name": "Dhemaji College Complex", "type": "shelter", "village_id": "dhemaji", "capacity": 400, "elevation_m": 78, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [94.567, 27.495] }
+      "properties": { "id": "DMJ001", "name": "Dhemaji Civil Hospital", "village_id": "dhemaji", "type": "hospital", "osm": "node/7150745466", "status": "unconfirmed", "capacity": null, "access": {"way": 518664865, "coordinates": [94.5748588, 27.4586649], "gap_m": 71.0, "frontage": [94.5747438, 27.4580324]}, "candidate": true, "campus_bounds": [[94.5742607, 27.457925], [94.5747781, 27.4580994]], "unmapped_entrance": true },
+      "geometry": { "type": "Point", "coordinates": [94.5743654, 27.4580357] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH203", "name": "Jonai Highland Area", "type": "high_ground", "village_id": "dhemaji", "capacity": 250, "elevation_m": 95, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [94.575, 27.5] }
+      "properties": { "id": "DMJ002", "name": "BCB Care Hospital", "village_id": "dhemaji", "type": "hospital", "osm": "node/7532351000", "status": "unconfirmed", "capacity": null, "access": {"way": 518664818, "coordinates": [94.5582528, 27.470363], "gap_m": 13.4, "frontage": [94.558199, 27.4702516]}, "candidate": true, "campus_bounds": [[94.5579274, 27.4699907], [94.558199, 27.4703051]] },
+      "geometry": { "type": "Point", "coordinates": [94.5580656, 27.4701787] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH204", "name": "Dhemaji DC Office", "type": "shelter", "village_id": "dhemaji", "capacity": 200, "elevation_m": 76, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [94.562, 27.492] }
+      "properties": { "id": "DMJ003", "name": "Mili Hospital & Recharch Centre", "village_id": "dhemaji", "type": "hospital", "osm": "node/7532351004", "status": "unconfirmed", "capacity": null, "access": {"way": 518664903, "coordinates": [94.5584361, 27.4723822], "gap_m": 10.6, "frontage": [94.5583453, 27.472331]}, "candidate": true, "campus_bounds": [[94.5578644, 27.4720551], [94.5584027, 27.4725636]] },
+      "geometry": { "type": "Point", "coordinates": [94.5580985, 27.4723298] }
     },
     {
       "type": "Feature",
-      "properties": { "id": "SH205", "name": "Simen Chapori Raised Platform", "type": "high_ground", "village_id": "dhemaji", "capacity": 100, "elevation_m": 88, "has_helipad": false },
-      "geometry": { "type": "Point", "coordinates": [94.548, 27.47] }
+      "properties": { "id": "DMJ004", "name": "DIET Dhemaji", "village_id": "dhemaji", "type": "school", "osm": "way/1539658831", "status": "unconfirmed", "capacity": null, "access": {"way": 206421893, "coordinates": [94.5174559, 27.5287023], "gap_m": 9.6, "frontage": [94.5174034, 27.5286293]}, "candidate": true, "campus_bounds": [[94.5156879, 27.5272547], [94.518137, 27.528988]] },
+      "geometry": { "type": "Point", "coordinates": [94.5167718, 27.5281531] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG001", "name": "R B Memorial Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6956585312", "status": "unconfirmed", "capacity": null, "access": {"way": 120738037, "coordinates": [85.9035716, 26.1277194], "gap_m": 19.4, "frontage": [85.9037351, 26.1276258]}, "candidate": true, "campus_bounds": [[85.9036811, 26.1273369], [85.9041325, 26.1276258]] },
+      "geometry": { "type": "Point", "coordinates": [85.9038571, 26.1275656] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG002", "name": "Anant Arogya Neketan", "village_id": "darbhanga", "type": "hospital", "osm": "node/6956628112", "status": "unconfirmed", "capacity": null, "access": {"way": 120738037, "coordinates": [85.9031217, 26.1265786], "gap_m": 13.4, "frontage": [85.9032489, 26.1265394]}, "candidate": true, "campus_bounds": [[85.903212, 26.1263754], [85.903396, 26.1265394]] },
+      "geometry": { "type": "Point", "coordinates": [85.9033388, 26.1265027] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG003", "name": "Navjeevan Hospital, Darbhanga", "village_id": "darbhanga", "type": "hospital", "osm": "node/6956634876", "status": "unconfirmed", "capacity": null, "access": {"way": 739693085, "coordinates": [85.9026386, 26.1322064], "gap_m": 1.5, "frontage": [85.9026381, 26.1321928]}, "candidate": true, "campus_bounds": [[85.9026016, 26.1319295], [85.9027802, 26.1321928]] },
+      "geometry": { "type": "Point", "coordinates": [85.9027037, 26.1320706] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG004", "name": "Shyama Surgical Sansthan", "village_id": "darbhanga", "type": "hospital", "osm": "node/6956785821", "status": "unconfirmed", "capacity": null, "access": {"way": 461613880, "coordinates": [85.8994764, 26.1570018], "gap_m": 23.2, "frontage": [85.8994429, 26.1572087]}, "candidate": true, "campus_bounds": [[85.8992954, 26.1572087], [85.8994429, 26.1573929]] },
+      "geometry": { "type": "Point", "coordinates": [85.899353, 26.1573098] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG005", "name": "Ugratara Netra Chikitsalaya Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6956914350", "status": "unconfirmed", "capacity": null, "access": {"way": 739693081, "coordinates": [85.9045508, 26.126699], "gap_m": 16.0, "frontage": [85.9045643, 26.1268428]}, "candidate": true, "campus_bounds": [[85.9043553, 26.1268428], [85.9046179, 26.1270916]] },
+      "geometry": { "type": "Point", "coordinates": [85.9044573, 26.1269664] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG006", "name": "Arora Nursing Home", "village_id": "darbhanga", "type": "hospital", "osm": "node/6958132369", "status": "unconfirmed", "capacity": null, "access": {"way": 739693100, "coordinates": [85.9052216, 26.1298136], "gap_m": 23.3, "frontage": [85.9051897, 26.1296056]}, "candidate": true, "campus_bounds": [[85.9050647, 26.1295323], [85.9051897, 26.1296128]] },
+      "geometry": { "type": "Point", "coordinates": [85.9051198, 26.1295732] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG007", "name": "Godawari Jiwachh Memorial Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965430805", "status": "unconfirmed", "capacity": null, "access": {"way": 739693100, "coordinates": [85.9059348, 26.1297408], "gap_m": 0.7, "frontage": [85.9059341, 26.1297343]}, "candidate": true, "campus_bounds": [[85.9057903, 26.1295275], [85.9059341, 26.1297416]] },
+      "geometry": { "type": "Point", "coordinates": [85.9058898, 26.1296986] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG008", "name": "I B Smriti Arogya Sadan", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965442746", "status": "unconfirmed", "capacity": null, "access": {"way": 1010533499, "coordinates": [85.9030057, 26.1478852], "gap_m": 3.3, "frontage": [85.9030383, 26.147886]}, "candidate": true, "campus_bounds": [[85.9030383, 26.14788], [85.903399, 26.1480926]] },
+      "geometry": { "type": "Point", "coordinates": [85.9032781, 26.1480456] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG009", "name": "Jyoti Research Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965463789", "status": "unconfirmed", "capacity": null, "access": {"way": 461613689, "coordinates": [85.9009996, 26.1313114], "gap_m": 13.3, "frontage": [85.9011327, 26.1313142]}, "candidate": true, "campus_bounds": [[85.9011327, 26.1312835], [85.9013496, 26.1313792]] },
+      "geometry": { "type": "Point", "coordinates": [85.9012333, 26.1313298] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG010", "name": "M.S. Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965466061", "status": "unconfirmed", "capacity": null, "access": {"way": 680280048, "coordinates": [85.8924761, 26.1441765], "gap_m": 5.8, "frontage": [85.8925332, 26.1441843]}, "candidate": true, "campus_bounds": [[85.8925332, 26.1441834], [85.8926378, 26.1442487]] },
+      "geometry": { "type": "Point", "coordinates": [85.8925908, 26.1442182] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG011", "name": "Raj Gopal Health Care Centre", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965484896", "status": "unconfirmed", "capacity": null, "access": {"way": 1009019361, "coordinates": [85.9042817, 26.1378283], "gap_m": 5.3, "frontage": [85.9042284, 26.137827]}, "candidate": true, "campus_bounds": [[85.9041023, 26.1375608], [85.9042284, 26.137827]] },
+      "geometry": { "type": "Point", "coordinates": [85.9041607, 26.1377117] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG012", "name": "New Sanjivani Hospital, Darbhanga", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965490390", "status": "unconfirmed", "capacity": null, "access": {"way": 737765032, "coordinates": [85.8951552, 26.1262875], "gap_m": 6.7, "frontage": [85.8952206, 26.1262758]}, "candidate": true, "campus_bounds": [[85.8952055, 26.1261771], [85.8954046, 26.1263382]] },
+      "geometry": { "type": "Point", "coordinates": [85.895283, 26.1262532] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG013", "name": "Shekhar Netralaya and E.N.T Hospital", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965490395", "status": "unconfirmed", "capacity": null, "access": {"way": 737765032, "coordinates": [85.8966795, 26.1321972], "gap_m": 9.0, "frontage": [85.8965919, 26.1322159]}, "candidate": true, "campus_bounds": [[85.8964256, 26.1322159], [85.8966305, 26.1324347]] },
+      "geometry": { "type": "Point", "coordinates": [85.8965456, 26.1323521] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG014", "name": "Sri Ramjanki Arogya Niketan", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965499322", "status": "unconfirmed", "capacity": null, "access": {"way": 731533410, "coordinates": [85.9014333, 26.156821], "gap_m": 2.0, "frontage": [85.9014133, 26.1568172]}, "candidate": true, "campus_bounds": [[85.9012274, 26.1566882], [85.9014245, 26.1568748]] },
+      "geometry": { "type": "Point", "coordinates": [85.9013177, 26.1567248] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG015", "name": "Aastha Hospital, Darbhanga", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965720584", "status": "unconfirmed", "capacity": null, "access": {"way": 120738037, "coordinates": [85.9018335, 26.123155], "gap_m": 10.5, "frontage": [85.9017701, 26.1232303]}, "candidate": true, "campus_bounds": [[85.9015467, 26.1231316], [85.901779, 26.1232637]] },
+      "geometry": { "type": "Point", "coordinates": [85.9016529, 26.1231798] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG016", "name": "R.K. Ortho Ashram clinic", "village_id": "darbhanga", "type": "hospital", "osm": "node/6965886456", "status": "unconfirmed", "capacity": null, "access": {"way": 680285693, "coordinates": [85.9006048, 26.1410732], "gap_m": 14.5, "frontage": [85.9006304, 26.1412024]}, "candidate": true, "campus_bounds": [[85.9006271, 26.1412024], [85.9007237, 26.1413629]] },
+      "geometry": { "type": "Point", "coordinates": [85.9006693, 26.1413108] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG017", "name": "Government Hospital, Sundarpur", "village_id": "darbhanga", "type": "hospital", "osm": "node/7916593106", "status": "unconfirmed", "capacity": null, "access": {"way": 731852322, "coordinates": [85.8979943, 26.1738003], "gap_m": 5.7, "frontage": [85.897995, 26.1737491]}, "candidate": true, "campus_bounds": [[85.8978924, 26.1736514], [85.8979994, 26.1737491]] },
+      "geometry": { "type": "Point", "coordinates": [85.8979532, 26.1736933] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG018", "name": "D.A.V. Public School", "village_id": "darbhanga", "type": "school", "osm": "node/8309239666", "status": "unconfirmed", "capacity": null, "access": {"way": 1086449988, "coordinates": [85.906968, 26.167424], "gap_m": 20.6, "frontage": [85.9071738, 26.1674404]}, "candidate": true, "campus_bounds": [[85.9071738, 26.1674404], [85.9071738, 26.1674404]] },
+      "geometry": { "type": "Point", "coordinates": [85.9071738, 26.1674404] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG019", "name": "Darbhanga Medical College and Hospital", "village_id": "darbhanga", "type": "college", "osm": "way/688917294", "status": "unconfirmed", "capacity": null, "access": {"way": 739693091, "coordinates": [85.9030517, 26.1331861], "gap_m": 0.0, "frontage": [85.9030517, 26.1331861]}, "candidate": true, "campus_bounds": [[85.9008923, 26.1328456], [85.9079278, 26.1362057]] },
+      "geometry": { "type": "Point", "coordinates": [85.9043548, 26.1345061] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG020", "name": "Kameshwar Singh Darbhanga Sanskrit University", "village_id": "darbhanga", "type": "university", "osm": "way/1007537009", "status": "unconfirmed", "capacity": null, "access": {"way": 731852342, "coordinates": [85.8954769, 26.1685769], "gap_m": 0.0, "frontage": [85.8954769, 26.1685769]}, "candidate": true, "campus_bounds": [[85.8946954, 26.1631384], [85.8976625, 26.1691844]] },
+      "geometry": { "type": "Point", "coordinates": [85.8961505, 26.1661021] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG021", "name": "Maulana Azad National Urdu University", "village_id": "darbhanga", "type": "college", "osm": "way/1007547695", "status": "unconfirmed", "capacity": null, "access": {"way": 1009798655, "coordinates": [85.8948675, 26.1303759], "gap_m": 24.0, "frontage": [85.894844, 26.13016]}, "candidate": true, "campus_bounds": [[85.8946306, 26.1296554], [85.8948708, 26.1301717]] },
+      "geometry": { "type": "Point", "coordinates": [85.8947527, 26.1299072] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG022", "name": "Public School Darbhanga", "village_id": "darbhanga", "type": "school", "osm": "way/1007910543", "status": "unconfirmed", "capacity": null, "access": {"way": 93073306, "coordinates": [85.8975712, 26.1706164], "gap_m": 10.7, "frontage": [85.8974649, 26.1706078]}, "candidate": true, "campus_bounds": [[85.8968343, 26.1705188], [85.8974649, 26.171206]] },
+      "geometry": { "type": "Point", "coordinates": [85.8969136, 26.1709759] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG023", "name": "Lalit Narayan Mithila University", "village_id": "darbhanga", "type": "university", "osm": "way/1411418969", "status": "unconfirmed", "capacity": null, "access": {"way": 120738048, "coordinates": [85.8985685, 26.1587301], "gap_m": 0.0, "frontage": [85.8985685, 26.1587301]}, "candidate": true, "campus_bounds": [[85.8941842, 26.1563224], [85.9028269, 26.1693593]] },
+      "geometry": { "type": "Point", "coordinates": [85.8987858, 26.1629979] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG024", "name": "Mithila Minority Dental College And Hospital", "village_id": "darbhanga", "type": "college", "osm": "way/1413191100", "status": "unconfirmed", "capacity": null, "access": {"way": 808916211, "coordinates": [85.8795643, 26.1188561], "gap_m": 0.0, "frontage": [85.8795643, 26.1188561]}, "candidate": true, "campus_bounds": [[85.8791077, 26.1181795], [85.881276, 26.1204311]] },
+      "geometry": { "type": "Point", "coordinates": [85.8802763, 26.1191112] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG026", "name": "Notredame International School", "village_id": "darbhanga", "type": "school", "osm": "way/1416890495", "status": "unconfirmed", "capacity": null, "access": {"way": 1416890494, "coordinates": [85.9211685, 26.1412934], "gap_m": 0.0, "frontage": [85.9211685, 26.1412934]}, "candidate": true, "campus_bounds": [[85.9205745, 26.1406887], [85.9215481, 26.1418876]] },
+      "geometry": { "type": "Point", "coordinates": [85.9211442, 26.1413607] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG029", "name": "Kid Care School", "village_id": "darbhanga", "type": "school", "osm": "way/1417571300", "status": "unconfirmed", "capacity": null, "access": {"way": 680285693, "coordinates": [85.9024608, 26.14086], "gap_m": 6.4, "frontage": [85.9024693, 26.140917]}, "candidate": true, "campus_bounds": [[85.9020856, 26.140917], [85.9025114, 26.1413452]] },
+      "geometry": { "type": "Point", "coordinates": [85.9022968, 26.1411351] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "DBG030", "name": "Holy Cross Pre Primary School", "village_id": "darbhanga", "type": "school", "osm": "way/1417571304", "status": "unconfirmed", "capacity": null, "access": {"way": 680285693, "coordinates": [85.9016941, 26.1409459], "gap_m": 6.5, "frontage": [85.9017018, 26.1410043]}, "candidate": true, "campus_bounds": [[85.9017018, 26.1409678], [85.9021225, 26.1416594]] },
+      "geometry": { "type": "Point", "coordinates": [85.9019207, 26.1413114] }
     }
   ]
 }

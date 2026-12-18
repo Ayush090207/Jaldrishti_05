@@ -9,7 +9,7 @@ require('../dashboard/js/flood-sim.js');
 require('../dashboard/js/meppadi-water.js');
 const runSolver = require('../dashboard/js/flood-sim-solver.js');
 
-function run(surgeFrames) {
+function run(surgeFrames, extra = {}) {
     return new Promise(resolve => {
         const frames = [];
         const worker = { postMessage(msg) {
@@ -24,7 +24,7 @@ function run(surgeFrames) {
             z: values(0).map((_, i) => 100 - i % 5), manning: values(0.06),
             rain: [0, 0], rainWeight: values(1), drainRate: values(0), infilMul: values(1),
             infil: { f0: 0, fc: 0, Fk: 0.02 },
-            pulses: [{ t: 300, duration: 120, cells: [12], volume: 35000, conc: 1 }]
+            ...extra, pulses: [{ t: 300, duration: 120, cells: [12], volume: 35000, conc: 1 }]
         } });
     });
 }
@@ -46,6 +46,19 @@ test('extra snapshots capture the surge without changing solver steps or regular
             assert.equal(bracket.k0, k - 1);
             assert.ok(Math.abs(bracket.a - 0.5) < 1e-8);
         }
+    }
+});
+
+test('plains sample rapid changes without changing regular frames or water balance', async () => {
+    for (const [key, config] of [
+        ['tributaryFrames', {tEnd: 12600}],
+        ['breachFrames', {breaches: [{watch:12, cells:[12], lowerTo:[97], trigger:0, sustain:60}]}]
+    ]) {
+        const baseline = await run(false, structuredClone(config));
+        const detailed = await run(false, {...config, [key]:true});
+        assert.ok(detailed.frames.length > baseline.frames.length);
+        assert.deepEqual(detailed.balance, baseline.balance);
+        assert.deepEqual(detailed.frames.filter(f => f.t % 600 === 0).map((f,k) => ({...f,k})), baseline.frames);
     }
 });
 

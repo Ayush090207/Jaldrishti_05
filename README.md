@@ -36,11 +36,27 @@ For Meppadi, choose **Find shelter**, then tap an outdoor location or select a s
 A dashed line shows the estimated walk to a reachable street within 200 m.
 The planner waits for all 24 hours of simulated conditions and shows one walking route at a time.
 Change the storm clock to check a different departure. **Dashboard** or Escape restores the previous view.
-Darbhanga and Dhemaji continue to use the original model-grid planner.
+In Darbhanga and Dhemaji choose **Find route** for the town street network. The wider districts
+have flood simulations only. Mapped hospitals and educational sites are unverified destinations.
+Each start shows up to three reachable sites. Pick a ranked option to see its route on the map.
+Flood and access checks may leave fewer than two options. One day of food and water at total
+holding capacity ranks ahead of unknown supplies, followed by shortages. Within each group,
+shorter walking distances rank first in 100 m bands. Larger capacity breaks ties within a band,
+followed by exact walking distance. The displayed capacity and pack counts for the current sites
+are fixed, unverified scenario assumptions from `dashboard/js/shelter-status.js`. They do not
+confirm shelter availability. Each food or water pack covers one person for one simulated day.
+Candidate sites use a 35 m limit, except Dhemaji Civil Hospital, which shows a 71 m unmapped gap explicitly. The flood cells are
+about 320 m wide in Darbhanga and 400 m in Dhemaji. They cannot resolve individual streets.
+**Flood replay** follows the embankment or tributary and nearby cells selected from this storm.
+All three areas use the deepest local rise above the initial water level and strong currents for grid risk. The grid also reports the mean depth and total volume.
+Darbhanga also checks river rise.
+
+For either town, use its single Overpass export as described in the network builder, e.g.
+`python scripts/build_meppadi_network.py dhemaji dhemaji-osm.json`. Rebuild both visual relief
+layers with `python scripts/build_meppadi_relief.py darbhanga dhemaji`. Run `node --test tests/*.test.js`.
 
 The Meppadi graph follows streets from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
-under ODbL 1.0. It excludes mapped water crossings, including bridges. Only former relief camps with
-nearby street access are considered. The Facilities tab shows mapped sites and their street approaches.
+under ODbL 1.0. It excludes mapped water crossings, including bridges. Documented former relief camps are distinguished from unverified hospitals, halls and schools. The Facilities tab shows mapped sites and their street approaches.
 Use this for scenario exploration only. The 100 m model can miss local flooding, and the app cannot
 confirm current road access, shelter openings, gates or capacity.
 

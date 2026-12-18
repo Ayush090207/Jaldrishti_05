@@ -1,4 +1,4 @@
-/* Terrain drape for Meppadi. The relief is a visual shoreline constraint only.
+/* Terrain drape for each simulation. The relief is a visual shoreline constraint only.
  * Model depth, concentration, velocities and route hazards stay on the native grid.
  */
 (function (global) {
@@ -6,13 +6,16 @@
     const scale = 6;
     const clamp = x => Math.min(1, Math.max(0, x));
     const smooth = x => x * x * (3 - 2 * x);
-    let reliefPromise;
-    function loadRelief() {
-        if (!reliefPromise) reliefPromise = fetch('data/sim/meppadi_relief.bin?v=1')
+    const reliefByArea = new Map();
+    function loadRelief(id) {
+        const name = id === 'wayanad_meppadi' ? 'meppadi' : id;
+        if (reliefByArea.has(name)) return reliefByArea.get(name);
+        const reliefPromise = fetch('data/sim/' + name + '_relief.bin?v=1')
             .then(res => {
                 if (!res.ok) throw new Error('Relief unavailable');
                 return res.arrayBuffer();
             }).then(buffer => new Uint8Array(buffer)).catch(() => null);
+        reliefByArea.set(name, reliefPromise);
         return reliefPromise;
     }
 
@@ -39,17 +42,24 @@
 
     // Limit extra texture work to the valley in the closer replay camera.
     // Keep pixel centres geographically registered to the full simulation.
-    function corridor(t, sc) {
-        const cells = [sc.landslide.source, ...sc.watchPoints.map(p => p.cell)];
+    function corridor(t, sc, stops) {
+        const plains = !sc.landslide;
+        const cells = plains ? stops.map(stop => t.toCell(...stop.xy)) :
+            [sc.landslide.source, ...sc.watchPoints.map(p => p.cell)];
         const xs = cells.map(i => i % t.nx), ys = cells.map(i => Math.floor(i / t.nx));
-        const left = Math.max(0, Math.min(...xs) - 22), right = Math.min(t.nx, Math.max(...xs) + 35);
-        const top = Math.max(0, Math.min(...ys) - 38), bottom = Math.min(t.ny, Math.max(...ys) + 16);
+        // Floodplain replays follow the measured breach or tributary cells
+        // through a wider field of view than the narrow mountain valley.
+        const pad = Math.ceil(23000 / t.dx);
+        const left = Math.max(0, Math.min(...xs) - (plains ? pad : 22));
+        const right = Math.min(t.nx, Math.max(...xs) + (plains ? pad : 35));
+        const top = Math.max(0, Math.min(...ys) - (plains ? pad : 38));
+        const bottom = Math.min(t.ny, Math.max(...ys) + (plains ? pad : 16));
         const [w, s, e, n] = t.bounds, dx = (e - w) / t.nx, dy = (n - s) / t.ny;
-        return { left, top, right, bottom, scale: 20,
+        return { left, top, right, bottom, scale: plains ? 12 : 20,
             bounds: [w + left * dx, n - bottom * dy, w + right * dx, n - top * dy] };
     }
 
-    function create(t, view, relief = loadRelief()) {
+    function create(t, view, relief = loadRelief(t.id)) {
         const { nx, ny, mask } = t, count = nx * ny;
         const { left, top, right, bottom, scale: resolution } = view ||
             { left: 0, top: 0, right: nx, bottom: ny, scale };
@@ -146,7 +156,9 @@
                         if (layers.flow && speed > 0.04) {
                             // Travel along the two velocity components, with a bounded visual rate.
                             // Sliding a second, finer texture over the swell breaks up the highlights.
-                            const k = (view ? 29 : 12) / (1.6 + speed);
+                            // Make slower floodplain currents legible without animating
+                            // standing pools or changing hydraulic velocity readings.
+                            const k = (view ? 29 : 12) / ((t.dx > 250 ? 0.85 : 1.6) + speed);
                             const ax = x - U * k * phase, ay = y - V * k * phase;
                             const bx = x + 37 - U * k * other, by = y + 53 - V * k * other;
                             const dx = U / (speed + 0.5), dy = V / (speed + 0.5);
@@ -181,7 +193,7 @@
         for (let i = 0; i < d.length; i++) {
             if (!t.mask[i] || d[i] < 0.15) continue;
             const speed = Math.hypot(u[i], v[i]);
-            if (speed < 0.18) continue;
+            if (speed < (t.dx > 250 ? 0.095 : 0.18)) continue;
             candidates.push({ i, speed, flux: d[i] * speed });
         }
         candidates.sort((a, b) => b.flux - a.flux);

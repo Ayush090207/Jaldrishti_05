@@ -9,8 +9,8 @@
     <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/ops.css?v=2.0">
-    <link rel="stylesheet" href="css/meppadi-routing.css?v=1.1">
+    <link rel="stylesheet" href="css/ops.css?v=2.1">
+    <link rel="stylesheet" href="css/meppadi-routing.css?v=4">
     <link rel="stylesheet" href="css/meppadi-replay.css?v=1.4">
     <link rel="stylesheet" href="css/demo.css?v=1.1">
 </head>
@@ -40,7 +40,6 @@
 
             <div class="topbar__scenario">
                 <span class="tag" id="opsFloodType">--</span>
-                <span class="tag tag--muted" title="Terrain is real (SRTM). Rainfall, river flows and failure timings are synthetic.">Synthetic scenario</span>
             </div>
 
             <div class="topbar__clock">
@@ -214,7 +213,7 @@
         </footer>
     </div>
 
-    <section id="valley" hidden aria-label="Meppadi flood simulation replay">
+    <section id="valley" hidden aria-label="Flood simulation replay">
         <div class="valley-head">
             <div>
                 <div class="valley-caption">Meppadi <span> / </span> Wayanad</div>
@@ -250,7 +249,7 @@
         <small class="valley-credit">Esri, Maxar, Earthstar Geographics, and the GIS User Community · Mapzen Terrain Tiles</small>
     </section>
 
-    <section id="walkView" hidden aria-label="Meppadi shelter route planner">
+    <section id="walkView" hidden aria-label="Walking route simulation">
         <button type="button" id="walkBack" class="walk-panel">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Dashboard
         </button>
@@ -264,15 +263,17 @@
                 <h2 id="walkTitle"></h2>
                 <p id="walkText"></p>
             </div>
+            <div id="walkStats" hidden></div>
             <div class="walk-actions" id="walkExamples">
                 <button type="button" id="walkTown">Meppadi town</button>
                 <button type="button" id="walkNorth">Kappamkolly</button>
             </div>
             <div class="walk-actions" id="walkOptions" hidden>
                 <button type="button" id="walkNew">Change start</button>
-                <button type="button" id="walkNext">Other shelter</button>
+                <button type="button" id="walkNext" aria-controls="walkChoices" aria-expanded="false">Compare</button>
                 <button type="button" id="walkDetails" aria-expanded="false" aria-controls="walkInfo">Details</button>
             </div>
+            <div id="walkChoices" hidden></div>
             <div id="walkInfo" hidden></div>
         </div>
         <a id="walkCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
@@ -290,17 +291,18 @@
     <script src="js/reports-store.js?v=1.0"></script>
     <script src="js/voice-service.js?v=1.0"></script>
     <script src="js/flood-scenarios.js?v=1.7"></script>
-    <script src="js/flood-sim-solver.js?v=1.3"></script>
-    <script src="js/flood-sim.js?v=1.12"></script>
-    <script src="js/meppadi-water.js?v=1.3"></script>
-    <script src="js/flood-render.js?v=1.12"></script>
-    <script src="js/flood-grid.js?v=1.16"></script>
+    <script src="js/flood-sim-solver.js?v=1.4"></script>
+    <script src="js/flood-sim.js?v=1.13"></script>
+    <script src="js/meppadi-water.js?v=5.1"></script>
+    <script src="js/flood-render.js?v=5.1"></script>
+    <script src="js/flood-grid.js?v=5.1"></script>
     <script src="js/flood-routes.js?v=1.1"></script>
-    <script src="js/meppadi-routing.js?v=2.1"></script>
-    <script src="js/meppadi-view.js?v=2.2"></script>
-    <script src="js/meppadi-replay.js?v=1.1"></script>
-    <script src="js/enhanced.js?v=4.7"></script>
-    <script src="js/ops-ui.js?v=1.17"></script>
+    <script src="js/shelter-status.js?v=3"></script>
+    <script src="js/meppadi-routing.js?v=8"></script>
+    <script src="js/meppadi-view.js?v=8"></script>
+    <script src="js/meppadi-replay.js?v=5.3"></script>
+    <script src="js/enhanced.js?v=5.2"></script>
+    <script src="js/ops-ui.js?v=8"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             JalDrishtiNav.renderNav('#main-nav-links', 'dashboard', 'btn btn--ghost');

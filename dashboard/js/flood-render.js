@@ -77,12 +77,11 @@
         const st = FloodSim.state;
         if (!map || !st.terrain) return;
         const t = st.terrain;
-        const meppadi = st.scenario?.villageId === 'wayanad_meppadi';
-        const view = meppadi && layerState.valley ? MeppadiWater.corridor(t, st.scenario) : null;
-        valleyWater = meppadi ? MeppadiWater.create(t, view) : null;
+        const view = layerState.valley ? MeppadiWater.corridor(t, st.scenario, layerState.valley) : null;
+        valleyWater = MeppadiWater.create(t, view);
         renderExtent = view || t;
         lastValleyFrame = -1;
-        SCALE = meppadi ? (view?.scale || MeppadiWater.scale) : Math.max(1, Math.min(4, Math.floor(Math.sqrt(350000 / (t.nx * t.ny)))));
+        SCALE = view?.scale || MeppadiWater.scale;
         const W = (view ? view.right - view.left : t.nx) * SCALE;
         const H = (view ? view.bottom - view.top : t.ny) * SCALE;
         if (!canvas || canvas.width !== W || canvas.height !== H) {
@@ -304,7 +303,7 @@
         if (valleyWater) {
             const currentTime = layerState.valley ? st.t / st.speed : timeSec;
             valleyWater(data, field, currentTime, layerState, critWet, wetNow, sc, DEPTH_CLASSES,
-                layerState.valley ? map.getBounds() : null);
+                map.getBounds());
             ctx.putImageData(img, 0, 0);
             return;
         }
@@ -576,7 +575,7 @@
         const t = FloodSim.state.terrain;
         const sites = sc.breachSites || [];
         if (sc.gauge.cell !== undefined && !sites.some(b => b.cell === sc.gauge.cell)) {
-            const name = valleyWater ? 'Chooralmala' : 'Gauge · ' + sc.gauge.name;
+            const name = sc.villageId === 'wayanad_meppadi' ? 'Chooralmala' : 'Gauge · ' + sc.gauge.name;
             add(t.toLngLat(sc.gauge.cell), name, 'gauge', () => -1);
         }
         // embankment watch points turn into breach markers when the embankment fails

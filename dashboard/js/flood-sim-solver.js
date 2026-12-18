@@ -99,7 +99,7 @@ function floodSolverProgram(self) {
         const vol = { rain: 0, inflow: initialVol * cellArea, loss: 0, boundary: 0 };
 
         // Additional samples never shorten a solver step or shift regular frames.
-        let lastPosted = -Infinity;
+        let lastPosted = -Infinity, breachDetailUntil = -Infinity;
         function emitFrame(detail = false) {
             lastPosted = detail ? t : nextFrame;
             const depth = new Uint16Array(N);
@@ -293,6 +293,7 @@ function floodSolverProgram(self) {
                 b.above = eta >= b.trigger ? b.above + dt : 0;
                 if (b.above >= b.sustain && t >= 0) {
                     b.done = true;
+                    if (p.breachFrames) breachDetailUntil = t + 3600;
                     b.cells.forEach((i, k) => { z[i] = b.lowerTo[k]; });
                     self.postMessage({ type: 'event', runId, id: b.id, t, stage: eta });
                 }
@@ -319,6 +320,11 @@ function floodSolverProgram(self) {
                         (t > pl.t && t < pl.t + 2700 && t - lastPosted >= 30 && nextFrame - t > 10))) {
                     emitFrame(true);
                 }
+                // Capture fast changes between quarter-hour outputs without
+                // splitting a solver step or shifting regular snapshot times.
+                const tributaryRise = p.tributaryFrames && t >= 3 * 3600 && t <= 7 * 3600;
+                const interval = t < breachDetailUntil ? 75 : tributaryRise ? 180 : Infinity;
+                if (t >= 0 && nextFrame - t > 15 && t - lastPosted >= interval) emitFrame(true);
                 step(dt);
                 checkBreaches(dt);
                 t += dt;

@@ -520,6 +520,19 @@ function init3DMap() {
 
     appState.map = new maplibregl.Map({
         container: 'map',
+        // Use the exact same Terrarium tiles as the floodplain DEM build.
+        // Other extents and zoom levels still use the normal remote source.
+        transformRequest(url) {
+            const match = url.match(/\/terrarium\/11\/(\d+)\/(\d+)\.png$/);
+            if (match) {
+                const x = Number(match[1]), y = Number(match[2]);
+                if ((x >= 1511 && x <= 1515 && y >= 867 && y <= 872) ||
+                    (x >= 1559 && x <= 1567 && y >= 858 && y <= 862)) {
+                    return { url: new URL('data/sim/terrain/11/' + x + '/' + y + '.png', document.baseURI).href };
+                }
+            }
+            return { url };
+        },
         style: {
             "version": 8,
             "sources": {
@@ -579,6 +592,7 @@ function init3DMap() {
                 'maxzoom': 14
             };
             appState.map.addSource('terrainSource', dem);
+            appState.map.addSource('plainsTerrain', { ...dem, maxzoom: 11 });
             // separate source for relief shading (MapLibre advises not sharing it with terrain)
             appState.map.addSource('hillshadeSource', { ...dem });
             appState.map.addLayer({
@@ -592,7 +606,8 @@ function init3DMap() {
                 }
             });
             const x = window.OpsUI && OpsUI.terrainExaggeration ? OpsUI.terrainExaggeration(appState.currentVillageId) : 1.5;
-            appState.map.setTerrain({ 'source': 'terrainSource', 'exaggeration': x });
+            const source = appState.currentVillageId === 'wayanad_meppadi' ? 'terrainSource' : 'plainsTerrain';
+            appState.map.setTerrain({ source, exaggeration: x });
         }
     });
 
@@ -632,7 +647,7 @@ function init3DMap() {
             console.warn(`Tile/Source missing (handled): ${e.error.url || 'unknown'}`);
             return;
         }
-        console.error("MapLibre Error:", e);
+        console.error('MapLibre error', e.sourceId || '', e.error?.message || e.error?.url || e.type);
         // Fallback strategy
         if (!appState.map.loaded()) {
             hideLoading(); // Ensure UI is visible even if map fails
@@ -1451,7 +1466,7 @@ function toggleRescueMode() {
         MeppadiView.close();
         return;
     }
-    if (!appState.rescueMode && appState.currentVillageId === MeppadiRouting.AREA) {
+    if (!appState.rescueMode && MeppadiRouting.supports(appState.currentVillageId)) {
         appState.rescueMode = true;
         MeppadiView.open(appState.map);
         return;
